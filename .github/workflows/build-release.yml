@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -75,9 +75,11 @@ jobs:
           TAG="v${VERSION}"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Sonara's Bizarre Adventure ${TAG}" --notes "Automated NeoForge build for Minecraft 1.21.1."
           gh release upload "$TAG" "$JAR_PATH" --clobber
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sonaras-bizarre-adventure
-          path: ${{ env.JAR_PATH }}
-          if-no-files-found: error
+      - name: Verify published release
+        if: env.SKIP_RELEASE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+          TAG="v${VERSION}"
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$(basename "$JAR_PATH")"
