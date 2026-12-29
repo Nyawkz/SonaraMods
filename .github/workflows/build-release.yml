@@ -38,9 +38,17 @@ jobs:
           test -n "$JAR"
           test -s "$JAR"
           echo "JAR_PATH=$JAR" >> "$GITHUB_ENV"
-          jar tf "$JAR" | grep -q 'META-INF/neoforge.mods.toml'
-          jar tf "$JAR" | grep -q 'assets/sonaras_bizarre_adventure/textures/item/star_platinum_disk.png'
-          jar tf "$JAR" | grep -q 'assets/sonaras_bizarre_adventure/textures/entity/stands/whitesnake.png'
+          CONTENTS="$(mktemp)"
+          jar tf "$JAR" > "$CONTENTS"
+          grep -Fxq 'META-INF/neoforge.mods.toml' "$CONTENTS"
+          grep -Fxq 'pack.mcmeta' "$CONTENTS"
+          for disk in empty_disk star_platinum_disk the_world_disk whitesnake_disk c_moon_disk hierophant_green_disk; do
+            grep -Fxq "assets/sonaras_bizarre_adventure/models/item/$disk.json" "$CONTENTS"
+            grep -Fxq "assets/sonaras_bizarre_adventure/textures/item/$disk.png" "$CONTENTS"
+          done
+          for stand in star_platinum the_world whitesnake c_moon hierophant_green; do
+            grep -Fxq "assets/sonaras_bizarre_adventure/textures/entity/stands/$stand.png" "$CONTENTS"
+          done
       - name: Persist generated Gradle Wrapper
         shell: bash
         run: |
