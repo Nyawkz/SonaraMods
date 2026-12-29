@@ -1,17 +1,26 @@
 package dev.sonara.arcanecombat.service;
 import dev.sonara.arcanecombat.network.AbilityStatePayload;
 import dev.sonara.arcanecombat.registry.ArcaneItems;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.SimpleMenuProvider;
-import dev.sonara.arcanecombat.client.RuneBeltMenu;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -19,102 +28,72 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class ArcaneService {
-    private static final String ROOT="arcanecombat";
-    private static final String BELT="belt";
-    private static final String COOLDOWN="cooldownUntil";
-    private ArcaneService(){}
-    private static CompoundTag data(ServerPlayer player){
-        CompoundTag persistent=player.getPersistentData();
-        if(!persistent.contains(ROOT,Tag.TAG_COMPOUND))persistent.put(ROOT,new CompoundTag());
-        return persistent.getCompound(ROOT);
-    }
-    public static void sync(ServerPlayer player){
-        CompoundTag tag=data(player);
-        PacketDistributor.sendToPlayer(player,new AbilityStatePayload(tag.getBoolean(BELT),tag.getString("rune0"),tag.getString("rune1"),tag.getString("rune2")));
-    }
-    public static void equipBelt(ServerPlayer player,InteractionHand hand){
-        CompoundTag tag=data(player);
-        if(tag.getBoolean(BELT)){player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.belt_already_equipped"),true);return;}
-        ItemStack held=player.getItemInHand(hand);
-        if(!held.is(ArcaneItems.RUNE_BELT.get()))return;
-        held.shrink(1);tag.putBoolean(BELT,true);
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.belt_equipped"),true);
-        sync(player);
-    }
-    public static void unequipBelt(ServerPlayer player){
-        CompoundTag tag=data(player);if(!tag.getBoolean(BELT))return;
-        tag.putBoolean(BELT,false);
-        ItemStack belt=new ItemStack(ArcaneItems.RUNE_BELT.get());
-        if(!player.getInventory().add(belt))player.drop(belt,false);
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.belt_unequipped"),true);
-        sync(player);
-    }
-    public static void equipRune(ServerPlayer player,int slot,String runeId){
-        if(slot<0||slot>2||!List.of("ember","frost","gale").contains(runeId))return;
-        CompoundTag tag=data(player);if(!tag.getBoolean(BELT))return;
-        Item runeItem=ArcaneItems.runeItem(runeId);if(runeItem==null)return;
-        String old=tag.getString("rune"+slot);if(old.equals(runeId))return;
-        int found=-1;
-        for(int i=0;i<player.getInventory().items.size();i++)if(player.getInventory().items.get(i).is(runeItem)){found=i;break;}
-        if(found<0){player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.rune_missing"),true);return;}
-        player.getInventory().items.get(found).shrink(1);
-        if(!old.isBlank()){
-            Item previous=ArcaneItems.runeItem(old);
-            if(previous!=null){ItemStack returned=new ItemStack(previous);if(!player.getInventory().add(returned))player.drop(returned,false);}
-        }
-        tag.putString("rune"+slot,runeId);
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.rune_equipped",
-                net.minecraft.network.chat.Component.translatable("item.arcanecombat."+runeId+"_rune")),true);
-        sync(player);
-    }
-    public static void openBeltMenu(ServerPlayer player){
-        if(!data(player).getBoolean(BELT)){
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.need_belt"),true);
-            return;
-        }
-        player.openMenu(new SimpleMenuProvider(
-            (id,inventory,owner)->new RuneBeltMenu(id,inventory,owner),
-            net.minecraft.network.chat.Component.translatable("screen.arcanecombat.title")
-        ));
-    }
-    public static void cast(ServerPlayer player,int index){
-        if(index<0||index>8)return;
-        CompoundTag tag=data(player);if(!tag.getBoolean(BELT))return;
-        String rune=tag.getString("rune"+(index/3));if(rune.isBlank())return;
-        long now=player.level().getGameTime();if(now<tag.getLong(COOLDOWN))return;
-        tag.putLong(COOLDOWN,now+10);
-        switch(rune){case "ember"->castEmber(player,index%3);case "frost"->castFrost(player,index%3);case "gale"->castGale(player,index%3);}
-    }
-    private static LivingEntity target(ServerPlayer player,double range){
-        Vec3 eye=player.getEyePosition(),look=player.getLookAngle();
-        return player.level().getEntitiesOfClass(LivingEntity.class,player.getBoundingBox().inflate(range),
-            entity->entity!=player&&entity.isAlive()&&!entity.isSpectator()).stream()
-            .filter(entity->{Vec3 offset=entity.getEyePosition().subtract(eye);return offset.lengthSqr()<=range*range&&look.dot(offset.normalize())>0.88;})
-            .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-    }
-    private static List<LivingEntity> nearby(ServerPlayer player,double radius){
-        return player.level().getEntitiesOfClass(LivingEntity.class,player.getBoundingBox().inflate(radius),
-                entity->entity!=player&&entity.isAlive()&&!entity.isSpectator());
-    }
-    private static void castEmber(ServerPlayer p,int a){
-        if(a==0){LivingEntity t=target(p,18);if(t!=null){t.hurt(p.damageSources().magic(),6);t.setRemainingFireTicks(80);}}
-        else if(a==1){for(LivingEntity t:nearby(p,4.5)){t.hurt(p.damageSources().magic(),5);t.setRemainingFireTicks(60);}}
-        else {p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,200,0));p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,100,1));}
-    }
-    private static void castFrost(ServerPlayer p,int a){
-        if(a==0){LivingEntity t=target(p,18);if(t!=null){t.hurt(p.damageSources().magic(),4);t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,100,2));}}
-        else if(a==1){LivingEntity t=target(p,16);if(t!=null){t.hurt(p.damageSources().magic(),2);t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,180,5));t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,120,1));}}
-        else {p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,120,0));p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,0));}
-    }
-    private static void castGale(ServerPlayer p,int a){
-        if(a==0){p.setDeltaMovement(p.getLookAngle().scale(1.35).add(0,0.22,0));p.hasImpulse=true;p.fallDistance=0;}
-        else if(a==1){LivingEntity t=target(p,18);if(t!=null){t.hurt(p.damageSources().magic(),5);t.knockback(1.4,p.getX()-t.getX(),p.getZ()-t.getZ());}}
-        else {for(LivingEntity t:nearby(p,5)){t.hurt(p.damageSources().magic(),3);t.knockback(1.8,p.getX()-t.getX(),p.getZ()-t.getZ());}p.addEffect(new MobEffectInstance(MobEffects.JUMP,100,1));}
-    }
-    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event){if(event.getEntity() instanceof ServerPlayer p)sync(p);}
-    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event){if(event.getEntity() instanceof ServerPlayer p)sync(p);}
-    public static void onPlayerClone(PlayerEvent.Clone event){
-        CompoundTag old=event.getOriginal().getPersistentData();
-        if(old.contains(ROOT,Tag.TAG_COMPOUND))event.getEntity().getPersistentData().put(ROOT,old.getCompound(ROOT).copy());
-    }
+ private static final String ROOT="arcanecombat",BELT="belt",COOLDOWN="cooldownUntil",SPELL_MODE="spellMode",SAVED_HOTBAR="savedHotbar";
+ private ArcaneService(){}
+ private static CompoundTag data(ServerPlayer p){CompoundTag root=p.getPersistentData();if(!root.contains(ROOT,Tag.TAG_COMPOUND))root.put(ROOT,new CompoundTag());return root.getCompound(ROOT);}
+ public static void sync(ServerPlayer p){CompoundTag t=data(p);PacketDistributor.sendToPlayer(p,new AbilityStatePayload(t.getBoolean(BELT),t.getString("rune0"),t.getString("rune1"),t.getString("rune2"),t.getBoolean(SPELL_MODE)));}
+ public static void equipBelt(ServerPlayer p,InteractionHand hand){CompoundTag t=data(p);if(t.getBoolean(BELT)){p.displayClientMessage(Component.translatable("message.arcanecombat.belt_already_equipped"),true);return;}ItemStack held=p.getItemInHand(hand);if(!held.is(ArcaneItems.RUNE_BELT.get()))return;held.shrink(1);t.putBoolean(BELT,true);p.displayClientMessage(Component.translatable("message.arcanecombat.belt_equipped"),true);sync(p);}
+ public static void unequipBelt(ServerPlayer p){CompoundTag t=data(p);if(!t.getBoolean(BELT))return;if(t.getBoolean(SPELL_MODE))setSpellMode(p,false);t.putBoolean(BELT,false);ItemStack belt=new ItemStack(ArcaneItems.RUNE_BELT.get());if(!p.getInventory().add(belt))p.drop(belt,false);p.displayClientMessage(Component.translatable("message.arcanecombat.belt_unequipped"),true);sync(p);}
+ public static void setSpellMode(ServerPlayer p,boolean enabled){
+  CompoundTag t=data(p);
+  if(enabled&&!t.getBoolean(BELT)){p.displayClientMessage(Component.translatable("message.arcanecombat.need_belt"),true);sync(p);return;}
+  if(t.getBoolean(SPELL_MODE)==enabled){if(enabled)applySpellHotbar(p,t);sync(p);return;}
+  if(enabled){ListTag saved=new ListTag();for(int i=0;i<9;i++)saved.add(p.getInventory().getItem(i).save(p.registryAccess()));t.put(SAVED_HOTBAR,saved);t.putBoolean(SPELL_MODE,true);applySpellHotbar(p,t);}
+  else{restoreHotbar(p,t);t.putBoolean(SPELL_MODE,false);}
+  p.getInventory().setChanged();sync(p);
+ }
+ private static void applySpellHotbar(ServerPlayer p,CompoundTag t){
+  for(int slot=0;slot<9;slot++){
+   String rune=t.getString("rune"+(slot/3));int ability=slot%3+1;
+   int model=switch(rune){case "ember"->ability;case "frost"->ability+3;case "gale"->ability+6;default->0;};
+   String id=rune.isBlank()?"empty":rune+"_"+ability;
+   ItemStack stack=new ItemStack(ArcaneItems.SPELL_ITEM.get());
+   stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(model));
+   stack.set(DataComponents.CUSTOM_NAME,Component.translatable("spell.arcanecombat."+id));
+   p.getInventory().setItem(slot,stack);
+  }
+  p.getInventory().setChanged();
+ }
+ private static void restoreHotbar(ServerPlayer p,CompoundTag t){
+  if(t.contains(SAVED_HOTBAR,Tag.TAG_LIST)){ListTag saved=t.getList(SAVED_HOTBAR,Tag.TAG_COMPOUND);for(int i=0;i<Math.min(9,saved.size());i++)p.getInventory().setItem(i,ItemStack.parseOptional(p.registryAccess(),saved.getCompound(i)));}
+  t.remove(SAVED_HOTBAR);p.getInventory().setChanged();
+ }
+ public static void equipRune(ServerPlayer p,int slot,String runeId){
+  if(slot<0||slot>2||!List.of("ember","frost","gale").contains(runeId))return;CompoundTag t=data(p);if(!t.getBoolean(BELT))return;
+  Item item=ArcaneItems.runeItem(runeId);if(item==null)return;String old=t.getString("rune"+slot);if(old.equals(runeId))return;
+  int found=-1;for(int i=0;i<p.getInventory().items.size();i++)if(p.getInventory().items.get(i).is(item)){found=i;break;}
+  if(found<0){p.displayClientMessage(Component.translatable("message.arcanecombat.rune_missing"),true);return;}
+  p.getInventory().items.get(found).shrink(1);
+  if(!old.isBlank()){Item previous=ArcaneItems.runeItem(old);if(previous!=null){ItemStack returned=new ItemStack(previous);if(!p.getInventory().add(returned))p.drop(returned,false);}}
+  t.putString("rune"+slot,runeId);if(t.getBoolean(SPELL_MODE))applySpellHotbar(p,t);
+  p.displayClientMessage(Component.translatable("message.arcanecombat.rune_equipped",Component.translatable("item.arcanecombat."+runeId+"_rune")),true);sync(p);
+ }
+ public static void openBeltMenu(ServerPlayer p){if(!data(p).getBoolean(BELT)){p.displayClientMessage(Component.translatable("message.arcanecombat.need_belt"),true);return;}p.openMenu(new SimpleMenuProvider((id,inv,owner)->new dev.sonara.arcanecombat.client.RuneBeltMenu(id,inv,owner),Component.translatable("screen.arcanecombat.title")));}
+ public static void cast(ServerPlayer p,int index){
+  if(index<0||index>8)return;CompoundTag t=data(p);if(!t.getBoolean(BELT)||!t.getBoolean(SPELL_MODE))return;String rune=t.getString("rune"+(index/3));if(rune.isBlank())return;
+  long now=p.level().getGameTime();if(now<t.getLong(COOLDOWN))return;t.putLong(COOLDOWN,now+10);
+  switch(rune){case "ember"->castEmber(p,index%3);case "frost"->castFrost(p,index%3);case "gale"->castGale(p,index%3);}
+ }
+ private static LivingEntity target(ServerPlayer p,double range){Vec3 eye=p.getEyePosition(),look=p.getLookAngle();return p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),e->e!=p&&e.isAlive()&&!e.isSpectator()).stream().filter(e->{Vec3 d=e.getEyePosition().subtract(eye);return d.lengthSqr()<=range*range&&look.dot(d.normalize())>0.88;}).min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);}
+ private static List<LivingEntity> nearby(ServerPlayer p,double radius){return p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(radius),e->e!=p&&e.isAlive()&&!e.isSpectator());}
+ private static void fx(ServerPlayer p,ParticleOptions type,Vec3 pos,int count,double spread,double speed){p.serverLevel().sendParticles(type,pos.x,pos.y,pos.z,count,spread,spread,spread,speed);}
+ private static void castEmber(ServerPlayer p,int a){
+  ServerLevel level=p.serverLevel();
+  if(a==0){Vec3 d=p.getLookAngle();SmallFireball f=new SmallFireball(level,p,d);f.setPos(p.getX()+d.x*.8,p.getEyeY()-.15+d.y*.8,p.getZ()+d.z*.8);level.addFreshEntity(f);fx(p,ParticleTypes.FLAME,p.getEyePosition().add(d.scale(.7)),14,.12,.025);}
+  else if(a==1){Vec3 c=p.position();for(int i=0;i<28;i++){double q=Math.PI*2*i/28;Vec3 v=c.add(Math.cos(q)*4,.3,Math.sin(q)*4);fx(p,ParticleTypes.FLAME,v,3,.1,.015);}for(LivingEntity e:nearby(p,4.5)){e.hurt(p.damageSources().magic(),5);e.setRemainingFireTicks(60);fx(p,ParticleTypes.FLAME,e.position().add(0,e.getBbHeight()*.5,0),20,.35,.04);}}
+  else{p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,200,0));p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,100,1));fx(p,ParticleTypes.SOUL_FIRE_FLAME,p.position().add(0,1,0),32,.6,.035);fx(p,ParticleTypes.FLAME,p.position().add(0,1,0),20,.45,.03);}
+ }
+ private static void castFrost(ServerPlayer p,int a){
+  if(a==0){Vec3 d=p.getLookAngle();Snowball s=new Snowball(p.serverLevel(),p);s.setItem(new ItemStack(Items.SNOWBALL));s.setPos(p.getX()+d.x*.8,p.getEyeY()-.15+d.y*.8,p.getZ()+d.z*.8);s.setDeltaMovement(d.scale(1.7));p.serverLevel().addFreshEntity(s);LivingEntity e=target(p,18);if(e!=null){e.hurt(p.damageSources().magic(),4);e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,100,2));fx(p,ParticleTypes.SNOWFLAKE,e.position().add(0,e.getBbHeight()*.5,0),32,.45,.025);}for(int i=1;i<=12;i++)fx(p,ParticleTypes.SNOWFLAKE,p.getEyePosition().add(d.scale(i*.85)),3,.07,.005);}
+  else if(a==1){LivingEntity e=target(p,16);if(e!=null){e.hurt(p.damageSources().magic(),2);e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,180,5));e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,120,1));Vec3 c=e.position().add(0,e.getBbHeight()*.5,0);fx(p,ParticleTypes.SNOWFLAKE,c,52,.65,.035);fx(p,ParticleTypes.POOF,c,18,.4,.02);}}
+  else{p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,120,0));p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,0));fx(p,ParticleTypes.SNOWFLAKE,p.position().add(0,1,0),40,.7,.025);}
+ }
+ private static void castGale(ServerPlayer p,int a){
+  if(a==0){Vec3 start=p.position().add(0,.8,0),d=p.getLookAngle();p.setDeltaMovement(d.scale(1.35).add(0,.22,0));p.hasImpulse=true;p.fallDistance=0;for(int i=0;i<10;i++)fx(p,ParticleTypes.CLOUD,start.add(d.scale(-i*.42)),5,.15,.015);fx(p,ParticleTypes.SWEEP_ATTACK,start,3,.15,0);}
+  else if(a==1){LivingEntity e=target(p,18);if(e!=null){e.hurt(p.damageSources().magic(),5);e.knockback(1.4,p.getX()-e.getX(),p.getZ()-e.getZ());Vec3 c=e.position().add(0,e.getBbHeight()*.5,0);fx(p,ParticleTypes.CLOUD,c,36,.45,.045);fx(p,ParticleTypes.CRIT,c,16,.3,.04);}}
+  else{Vec3 c=p.position().add(0,.25,0);for(int i=0;i<32;i++){double q=Math.PI*2*i/32;fx(p,ParticleTypes.CLOUD,c.add(Math.cos(q)*5,.15,Math.sin(q)*5),3,.1,.02);}for(LivingEntity e:nearby(p,5)){e.hurt(p.damageSources().magic(),3);e.knockback(1.8,p.getX()-e.getX(),p.getZ()-e.getZ());}p.addEffect(new MobEffectInstance(MobEffects.JUMP,100,1));fx(p,ParticleTypes.POOF,c,36,.8,.04);}
+ }
+ public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent e){if(e.getEntity() instanceof ServerPlayer p){CompoundTag t=data(p);if(t.getBoolean(SPELL_MODE))applySpellHotbar(p,t);sync(p);}}
+ public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent e){if(e.getEntity() instanceof ServerPlayer p){CompoundTag t=data(p);if(t.getBoolean(SPELL_MODE))applySpellHotbar(p,t);sync(p);}}
+ public static void onPlayerClone(PlayerEvent.Clone e){CompoundTag old=e.getOriginal().getPersistentData();if(old.contains(ROOT,Tag.TAG_COMPOUND))e.getEntity().getPersistentData().put(ROOT,old.getCompound(ROOT).copy());}
 }
