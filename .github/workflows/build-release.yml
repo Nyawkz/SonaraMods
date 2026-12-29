@@ -56,19 +56,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.3.0 >/dev/null 2>&1; then
-            gh release upload v0.3.0 release/*.jar --clobber
-            gh release edit v0.3.0 --title "SonaraMods v0.3.0" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
-          - Sonara's Bizarre Adventure 0.1.2
-          - StarFPS 1.1.0
-          - Perspective 1.0.0
+          if gh release view v0.3.1 >/dev/null 2>&1; then
+            gh release upload v0.3.1 release/*.jar --clobber
+            gh release edit v0.3.1 --title "SonaraMods v0.3.1" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.3
+          - StarFPS 1.1.1
+          - Perspective 1.0.1
 
           AutoEMC was not changed and is not included."
           else
-            gh release create v0.3.0 release/*.jar --title "SonaraMods v0.3.0" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
-          - Sonara's Bizarre Adventure 0.1.2
-          - StarFPS 1.1.0
-          - Perspective 1.0.0
+            gh release create v0.3.1 release/*.jar --title "SonaraMods v0.3.1" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.3
+          - StarFPS 1.1.1
+          - Perspective 1.0.1
 
           AutoEMC was not changed and is not included."
           fi
@@ -77,6 +77,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.2.jar'
-          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.0.jar'
-          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.0.jar'
+          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.3.jar'
+          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.1.jar'
+          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.1.jar'
