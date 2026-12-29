@@ -17,6 +17,7 @@
   "key.arcanecombat.cast_8": "Cast Ability 8",
   "key.arcanecombat.cast_9": "Cast Ability 9",
   "screen.arcanecombat.title": "Arcane Combat — Rune Belt",
+  "screen.arcanecombat.belt_slot": "Belt equipment slot",
   "screen.arcanecombat.belt_equipped": "Belt equipped • choose a rune for each socket",
   "screen.arcanecombat.belt_missing": "Belt not equipped • use the Rune Belt item",
   "screen.arcanecombat.slot": "Socket %s",

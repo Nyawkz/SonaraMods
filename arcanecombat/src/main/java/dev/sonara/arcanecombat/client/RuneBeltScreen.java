@@ -30,6 +30,16 @@ public final class RuneBeltScreen extends Screen {
         g.fill(width/2-154,32,width/2+154,75,0xFF27394A);
         g.drawCenteredString(font,title,width/2,14,0xFFF3E4C5);
         g.drawCenteredString(font,Component.translatable(ArcaneState.beltEquipped()?"screen.arcanecombat.belt_equipped":"screen.arcanecombat.belt_missing"),width/2,43,ArcaneState.beltEquipped()?0xFF8FE0B2:0xFFFF9A83);
+        int beltSlotX=width/2-10;
+        g.fill(beltSlotX-2,52,beltSlotX+20,74,0xFF101923);
+        g.fill(beltSlotX-1,53,beltSlotX+19,73,0xFF53677A);
+        if(ArcaneState.beltEquipped()){
+            var beltTexture=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.sonara.arcanecombat.ArcaneCombat.MOD_ID,"textures/item/rune_belt.png");
+            g.blit(beltTexture,beltSlotX+1,55,0,0,16,16,32,32);
+        }else{
+            g.drawCenteredString(font,Component.literal("—"),width/2+5,58,0xFF9AA9B7);
+        }
+        g.drawString(font,Component.translatable("screen.arcanecombat.belt_slot"),width/2+17,59,0xFFD8E5EF,false);
         for(int slot=0;slot<3;slot++){
             int x=width/2-150+slot*101;g.fill(x-2,82,x+96,106,0xFF31475A);
             g.drawCenteredString(font,Component.translatable("screen.arcanecombat.slot",slot+1),x+47,90,0xFFFFFFFF);
