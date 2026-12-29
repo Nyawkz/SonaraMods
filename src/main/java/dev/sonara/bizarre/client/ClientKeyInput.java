@@ -1,5 +1,6 @@
 package dev.sonara.bizarre.client;
 import dev.sonara.bizarre.SonarasBizarreAdventure;
+import dev.sonara.bizarre.data.StandVisibilityCache;
 import dev.sonara.bizarre.network.ToggleStandPayload;
 import dev.sonara.bizarre.network.UseStandAbilityPayload;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,6 @@ public final class ClientKeyInput {
  }
  @SubscribeEvent public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event){
   Minecraft mc=Minecraft.getInstance();
-  if(mc.player!=null&&ClientStandCache.canSeeStands(mc.player.getUUID())&&event.getKeyMapping()==mc.options.keyDrop)event.setCanceled(true);
+  if(mc.player!=null&&StandVisibilityCache.canSeeStands(mc.player.getUUID())&&event.getKeyMapping()==mc.options.keyDrop)event.setCanceled(true);
  }
 }
