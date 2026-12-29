@@ -1,7 +1,7 @@
 package dev.sonara.bizarre.client;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.sonara.bizarre.SonarasBizarreAdventure;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.InputConstants;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
