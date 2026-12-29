@@ -1,0 +1,77 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.152' }
+version = arcanecombat_version
+group = arcanecombat_mod_group
+base { archivesName = 'arcane-combat' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = neo_version
+    parchment { mappingsVersion = parchment_mappings_version; minecraftVersion = parchment_minecraft_version }
+    runs { client { client() }; server { server(); programArgument '--nogui' } }
+    mods { arcanecombat { sourceSet(sourceSets.main) } }
+}
+def generatedResources = layout.buildDirectory.dir('generated/resources/arcanecombat')
+tasks.register('generateArcaneTextures') {
+    outputs.dir(generatedResources)
+    doLast {
+        def root = generatedResources.get().asFile
+        def itemDir = new File(root, 'assets/arcanecombat/textures/item')
+        def guiDir = new File(root, 'assets/arcanecombat/textures/gui')
+        itemDir.mkdirs(); guiDir.mkdirs()
+        def palettes = [
+            rune_belt:['#b88a43','#38291b','#f4d99b','#76512a'],
+            ember_rune:['#ef7135','#4a1b13','#ffe0a0','#a93420'],
+            frost_rune:['#73c9ed','#153b59','#e4fbff','#347ca5'],
+            gale_rune:['#72d6a5','#174538','#e0ffef','#328a69']
+        ]
+        def color = { String h -> java.awt.Color.decode(h) }
+        palettes.each { key,p ->
+            def im = new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = im.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setPaint(new java.awt.GradientPaint(3,2,color(p[2]),29,30,color(p[1])))
+            if (key == 'rune_belt') {
+                g.fillRoundRect(2,7,28,18,6,6); g.setColor(color(p[0])); g.fillRoundRect(4,9,24,14,4,4)
+                g.setColor(color(p[2])); g.setStroke(new java.awt.BasicStroke(2f)); g.drawRoundRect(4,9,24,14,4,4)
+                g.setColor(color(p[1])); g.fillRect(13,8,6,16); g.setColor(color(p[2])); g.drawRect(13,8,6,16); g.fillOval(14,13,4,4)
+                g.setColor(color(p[3])); g.drawLine(5,16,11,16); g.drawLine(21,16,27,16)
+            } else {
+                g.fillOval(2,2,28,28); g.setColor(color(p[3])); g.setStroke(new java.awt.BasicStroke(2f)); g.drawOval(3,3,26,26)
+                g.setColor(color(p[0])); g.fillPolygon([16,6,10,16,22,26] as int[],[4,14,24,28,24,14] as int[],6)
+                g.setColor(color(p[2])); g.setStroke(new java.awt.BasicStroke(1.5f)); g.drawPolygon([16,6,10,16,22,26] as int[],[4,14,24,28,24,14] as int[],6)
+                g.setColor(color(p[1]))
+                if(key=='ember_rune'){g.fillPolygon([16,12,17,14,21,19,23,16] as int[],[8,16,13,20,17,24,15,8] as int[],8);g.setColor(color(p[2]));g.drawLine(16,12,16,23)}
+                else if(key=='frost_rune'){g.setStroke(new java.awt.BasicStroke(2f));g.drawLine(16,8,16,24);g.drawLine(9,12,23,20);g.drawLine(9,20,23,12);g.drawLine(16,8,13,11);g.drawLine(16,8,19,11);g.drawLine(16,24,13,21);g.drawLine(16,24,19,21)}
+                else {g.setStroke(new java.awt.BasicStroke(2f));g.drawArc(7,8,18,16,35,250);g.drawArc(11,5,16,17,210,250);g.drawLine(20,8,24,8);g.drawLine(24,8,23,12);g.drawLine(10,21,7,24)}
+            }
+            g.dispose(); javax.imageio.ImageIO.write(im,'png',new File(itemDir,key+'.png'))
+        }
+        ['ember','frost','gale'].each { type ->
+            (1..3).each { index ->
+                def p=palettes[type=='ember'?'ember_rune':type=='frost'?'frost_rune':'gale_rune']
+                def im=new java.awt.image.BufferedImage(32,32,java.awt.image.BufferedImage.TYPE_INT_ARGB); def g=im.createGraphics()
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+                g.setColor(new java.awt.Color(12,18,27,238));g.fillRoundRect(0,0,32,32,5,5)
+                g.setPaint(new java.awt.GradientPaint(4,4,color(p[0]),28,28,color(p[1])));g.fillRoundRect(2,2,28,28,5,5)
+                g.setColor(color(p[2]));g.setStroke(new java.awt.BasicStroke(1.5f));g.drawRoundRect(3,3,26,26,4,4);g.setColor(color(p[1]))
+                if(type=='ember'){
+                    if(index==1)g.fillPolygon([16,9,17,14,23,19,22,16] as int[],[5,17,14,23,17,26,13,5] as int[],8)
+                    if(index==2){g.fillOval(7,7,18,18);g.setColor(color(p[2]));g.fillOval(11,11,10,10);g.setColor(color(p[1]));g.drawLine(16,5,16,27)}
+                    if(index==3){g.drawOval(6,6,20,20);g.drawArc(10,9,12,14,30,300);g.drawLine(7,16,25,16)}
+                } else if(type=='frost'){
+                    g.setStroke(new java.awt.BasicStroke(index==1?3f:2f));g.drawLine(16,5,16,27);g.drawLine(6,10,26,22);g.drawLine(6,22,26,10)
+                    if(index==2){g.drawRect(9,9,14,14);g.drawRect(12,12,8,8)}
+                    if(index==3){g.drawArc(5,5,22,22,40,280);g.drawArc(9,9,14,14,210,250)}
+                } else {
+                    g.setStroke(new java.awt.BasicStroke(index==1?3f:2f))
+                    if(index==1){g.drawArc(4,6,24,20,205,250);g.drawLine(21,7,27,8);g.drawLine(27,8,24,13)}
+                    if(index==2){g.drawLine(7,23,16,7);g.drawLine(16,7,14,17);g.drawLine(14,17,25,8)}
+                    if(index==3){g.drawArc(5,5,22,22,35,290);g.drawArc(10,10,12,12,210,290)}
+                }
+                g.dispose();javax.imageio.ImageIO.write(im,'png',new File(guiDir,type+'_'+index+'.png'))
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(generatedResources)
+tasks.named('processResources').configure { dependsOn tasks.named('generateArcaneTextures') }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8'; options.release=21 }

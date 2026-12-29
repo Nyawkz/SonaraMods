@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped",
+  "pattern":[" F ","APA"," M "],
+  "key":{"F":{"item":"minecraft:feather"},"A":{"item":"minecraft:amethyst_shard"},"P":{"item":"minecraft:phantom_membrane"},"M":{"item":"minecraft:wind_charge"}},
+  "result":{"id":"arcanecombat:gale_rune","count":1}
+}

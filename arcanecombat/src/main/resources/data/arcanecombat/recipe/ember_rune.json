@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped",
+  "pattern":[" B ","AMA"," G "],
+  "key":{"B":{"item":"minecraft:blaze_powder"},"A":{"item":"minecraft:amethyst_shard"},"M":{"item":"minecraft:magma_cream"},"G":{"item":"minecraft:gold_nugget"}},
+  "result":{"id":"arcanecombat:ember_rune","count":1}
+}

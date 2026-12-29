@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped",
+  "pattern":[" I ","ASA"," S "],
+  "key":{"I":{"item":"minecraft:packed_ice"},"A":{"item":"minecraft:amethyst_shard"},"S":{"item":"minecraft:snowball"}},
+  "result":{"id":"arcanecombat:frost_rune","count":1}
+}
