@@ -240,23 +240,17 @@ final class StarFpsScreen extends Screen {
         return new AbstractSliderButton(x,y,w,22,Component.empty(),(double)(initial-min)/(max-min)) {
             private int current=initial;
             @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(label + ": " + current));}
-            @Override protected void applyValue(){current=min+(int)Math.round(this.value*(max-min));change.accept(current);StarFpsOptimizer.apply(profile);}
+            @Override protected void applyValue(){current=min+(int)Math.round(this.value*(max-min));change.accept(current);}
         };
     }
     private Button toggle(int x,int y,String label,boolean initial,java.util.function.Consumer<Boolean> change) {
-        return Button.builder(Component.literal(label+": "+(initial?"ВКЛ":"ВЫКЛ")),b->{boolean next=!b.getMessage().getString().endsWith("ВКЛ");b.setMessage(Component.literal(label+": "+(next?"ВКЛ":"ВЫКЛ")));change.accept(next);StarFpsOptimizer.apply(profile);}).bounds(x,y,195,22).build();
+        return Button.builder(Component.literal(label+": "+(initial?"ВКЛ":"ВЫКЛ")),b->{boolean next=!b.getMessage().getString().endsWith("ВКЛ");b.setMessage(Component.literal(label+": "+(next?"ВКЛ":"ВЫКЛ")));change.accept(next);}).bounds(x,y,195,22).build();
     }
     private void select(String id){StarFpsProfiles.select(id);minecraft.setScreen(new StarFpsScreen(parent));}
     @Override public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float partial) {
         g.fill(0,0,width,height,0xF0101218);g.fill(width/2-212,86,width/2+212,302,0xD0202530);g.fill(width/2-212,30,width/2+212,84,0xB0181D26);g.drawCenteredString(font,"StarFPS — настройки производительности",width/2,13,0xFFFFFF);
         g.drawString(font,"Готовые профили",width/2-205,24,0xA0A0A0);
         g.drawString(font,"Параметры выбранного профиля",width/2-205,91,0xFFFFFF);
-        g.drawString(font,"Дальность прорисовки (чанки)",width/2-205,104,0xD0D0D0);
-        g.drawString(font,"Дальность сущностей (%)",width/2-205,143,0xD0D0D0);
-        g.drawString(font,"Количество частиц",width/2-205,182,0xD0D0D0);
-        g.drawString(font,"Смешивание биомов",width/2-205,221,0xD0D0D0);
-        g.drawString(font,"Уровень mipmap",width/2+12,104,0xD0D0D0);
-        g.drawString(font,"Целевой FPS",width/2+12,143,0xD0D0D0);
         g.drawString(font,"Текущая дальность: "+StarFpsOptimizer.actualDistance()+" / профиль: "+profile.renderDistance+" чанков",width/2-205,340,0xB0B0B0);
         g.drawString(font,"Профили сохраняются в .minecraft/config/starfps/",width/2-205,354,0x909090);
         if(net.neoforged.fml.ModList.get().isLoaded("distanthorizons"))
@@ -265,6 +259,6 @@ final class StarFpsScreen extends Screen {
             g.drawString(font,"Проверка раз в 5 сек.; снижение после 15 сек. низкого FPS.",width/2-205,372,0x909090);
         super.render(g,mx,my,partial);
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){StarFpsOptimizer.apply(profile);minecraft.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }
