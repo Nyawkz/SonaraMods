@@ -2,6 +2,7 @@ package dev.sonara.arcanecombat.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.sonara.arcanecombat.ArcaneCombat;
 import dev.sonara.arcanecombat.network.CastAbilityPayload;
+import dev.sonara.arcanecombat.network.OpenBeltMenuPayload;
 import dev.sonara.arcanecombat.state.ArcaneState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
@@ -20,7 +21,12 @@ public final class ArcaneClientEvents {
     @SubscribeEvent public static void onClientTick(ClientTickEvent.Post event){
         Minecraft mc=Minecraft.getInstance();
         if(mc.player==null){if(abilityMode)setAbilityMode(false);return;}
-        while(ArcaneClientRegistration.OPEN_BELT.consumeClick())if(mc.screen==null)mc.setScreen(new RuneBeltScreen());
+        while(ArcaneClientRegistration.OPEN_BELT.consumeClick())if(mc.screen==null){
+            long window=mc.getWindow().getWindow();
+            boolean shift=GLFW.glfwGetKey(window,GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS||GLFW.glfwGetKey(window,GLFW.GLFW_KEY_RIGHT_SHIFT)==GLFW.GLFW_PRESS;
+            if(shift)PacketDistributor.sendToServer(new dev.sonara.arcanecombat.network.ToggleBeltPayload());
+            else PacketDistributor.sendToServer(new OpenBeltMenuPayload());
+        }
         while(ArcaneClientRegistration.TOGGLE_MODE.consumeClick()){
             long window=mc.getWindow().getWindow();
             boolean shift=GLFW.glfwGetKey(window,GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS||GLFW.glfwGetKey(window,GLFW.GLFW_KEY_RIGHT_SHIFT)==GLFW.GLFW_PRESS;
