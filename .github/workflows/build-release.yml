@@ -70,9 +70,9 @@ jobs:
           - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
 
           Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
-- StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
-- Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
-- Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
+          StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
+          Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
+          Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
           AutoEMC was not changed and is not included."
           else
             gh release create v0.5.0 release/* --title "SonaraMods v0.5.0" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
@@ -82,6 +82,9 @@ jobs:
           - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
 
           Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
+          StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
+          Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
+          Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
           AutoEMC was not changed and is not included."
           fi
       - name: Verify published release
