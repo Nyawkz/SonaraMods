@@ -41,7 +41,14 @@ jobs:
               starfps/*) starfps=true ;;
               perspective/*) perspective=true ;;
               stargaze/*) stargaze=true ;;
-              build.gradle|settings.gradle|gradle.properties|gradlew|gradle/*) arcane=true; starfps=true; perspective=true ;;
+              gradle.properties)
+                DIFF="$(git diff -U0 "$BASE" "$GITHUB_SHA" -- gradle.properties || true)"
+                grep -qE '^\+arcanecombat_version=' <<< "$DIFF" && arcane=true || true
+                grep -qE '^\+starfps_version=' <<< "$DIFF" && starfps=true || true
+                grep -qE '^\+perspective_version=' <<< "$DIFF" && perspective=true || true
+                if grep -qE '^\+(minecraft_version|neo_version|parchment_)' <<< "$DIFF"; then arcane=true; starfps=true; perspective=true; fi
+                ;;
+              build.gradle|settings.gradle|gradlew|gradle/*) arcane=true; starfps=true; perspective=true ;;
             esac
           done <<< "$CHANGED"
           echo "arcane=$arcane" >> "$GITHUB_OUTPUT"

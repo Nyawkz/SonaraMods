@@ -66,6 +66,10 @@ public final class RuneBeltMenu extends AbstractContainerMenu {
             if (root.contains(key, Tag.TAG_COMPOUND)) {
                 ItemStack stack = ItemStack.parseOptional(player.registryAccess(), root.getCompound(key));
                 if (!stack.isEmpty() && isRune(stack)) runeSlots.setItem(i, stack.copyWithCount(1));
+            } else {
+                // Older equip paths stored the rune id but not the complete stack.
+                Item legacyRune = ArcaneItems.runeItem(root.getString("rune" + i));
+                if (legacyRune != null) runeSlots.setItem(i, new ItemStack(legacyRune));
             }
         }
     }

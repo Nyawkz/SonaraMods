@@ -6,8 +6,8 @@ in vec2 texcoord;
 /* RENDERTARGETS: 0 */
 layout(location=0) out vec4 fragColor;
 #define SG_SATURATION 1.14 // [0.90 0.96 1.00 1.08 1.14 1.20 1.26]
-#define SG_CONTRAST 1.14 // [0.96 1.00 1.06 1.10 1.14 1.18 1.22]
-#define SG_EXPOSURE 1.08 // [0.85 0.95 1.00 1.08 1.16 1.24]
+#define SG_CONTRAST 1.18 // [0.96 1.00 1.06 1.10 1.14 1.18 1.22]
+#define SG_EXPOSURE 1.10 // [0.85 0.95 1.00 1.08 1.16 1.24]
 #define SG_WARMTH 0.70 // [0.00 0.25 0.50 0.70 0.85 1.00]
 #define SG_VIGNETTE 0.06 // [0.00 0.04 0.06 0.10 0.15 0.20]
 #define SG_RAIN_TONE 0.65 // [0.00 0.25 0.50 0.65 0.80 1.00]
