@@ -88,6 +88,36 @@ jobs:
           Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
           AutoEMC was not changed and is not included."
           fi
+      - name: Generate and upload updater manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.5.1")"
+          SHA_SBA="$(sha256sum release/sonaras-bizarre-adventure-0.1.5.jar | cut -d' ' -f1)"
+          SHA_STARFPS="$(sha256sum release/starfps-1.1.2.jar | cut -d' ' -f1)"
+          SHA_PERSPECTIVE="$(sha256sum release/perspective-1.0.2.jar | cut -d' ' -f1)"
+          SHA_STARGAZE="$(sha256sum release/stargaze-easy-gpu-shader-0.1.1.zip | cut -d' ' -f1)"
+          jq -n \
+            --argjson release "$RELEASE_JSON" \
+            --arg sba "$SHA_SBA" \
+            --arg starfps "$SHA_STARFPS" \
+            --arg perspective "$SHA_PERSPECTIVE" \
+            --arg stargaze "$SHA_STARGAZE" '
+            def asset($name): (.assets[] | select(.name == $name));
+            {
+              schema: 1,
+              release: .tag_name,
+              assets: [
+                {id:"sonaras-bizarre-adventure", name:"sonaras-bizarre-adventure-0.1.5.jar", destination:"mods", sha256:$sba, asset_id:(asset("sonaras-bizarre-adventure-0.1.5.jar").id)},
+                {id:"starfps", name:"starfps-1.1.2.jar", destination:"mods", sha256:$starfps, asset_id:(asset("starfps-1.1.2.jar").id)},
+                {id:"perspective", name:"perspective-1.0.2.jar", destination:"mods", sha256:$perspective, asset_id:(asset("perspective-1.0.2.jar").id)},
+                {id:"stargaze-easy-gpu-shader", name:"stargaze-easy-gpu-shader-0.1.1.zip", destination:"shaderpacks", sha256:$stargaze, asset_id:(asset("stargaze-easy-gpu-shader-0.1.1.zip").id)}
+              ]
+            }' > release/manifest.json
+          jq -e '.assets | length == 4' release/manifest.json >/dev/null
+          gh release upload v0.5.1 release/manifest.json --clobber
       - name: Verify published release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,3 +127,4 @@ jobs:
           gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.2.jar'
           gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
           gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.1.zip'
+          gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'manifest.json'
