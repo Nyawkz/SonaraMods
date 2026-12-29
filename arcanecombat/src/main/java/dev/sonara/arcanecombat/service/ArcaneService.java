@@ -85,8 +85,8 @@ public final class ArcaneService {
                 entity->entity!=player&&entity.isAlive()&&!entity.isSpectator());
     }
     private static void castEmber(ServerPlayer p,int a){
-        if(a==0){LivingEntity t=target(p,18);if(t!=null){t.hurt(p.damageSources().magic(),6);t.setSecondsOnFire(4);}}
-        else if(a==1){for(LivingEntity t:nearby(p,4.5)){t.hurt(p.damageSources().magic(),5);t.setSecondsOnFire(3);}}
+        if(a==0){LivingEntity t=target(p,18);if(t!=null){t.hurt(p.damageSources().magic(),6);t.setRemainingFireTicks(80);}}
+        else if(a==1){for(LivingEntity t:nearby(p,4.5)){t.hurt(p.damageSources().magic(),5);t.setRemainingFireTicks(60);}}
         else {p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,200,0));p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,100,1));}
     }
     private static void castFrost(ServerPlayer p,int a){
