@@ -6,6 +6,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
  version = neo_version
  parchment { mappingsVersion = parchment_mappings_version; minecraftVersion = parchment_minecraft_version }
+ accessTransformers.from 'src/main/resources/META-INF/accesstransformer.cfg'
  runs { client { client() } }
  mods { perspective { sourceSet(sourceSets.main) } }
 }

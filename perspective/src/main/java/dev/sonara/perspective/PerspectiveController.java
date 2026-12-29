@@ -45,10 +45,12 @@ public final class PerspectiveController {
                 for(String id:PRESETS.keySet())readPreset(p,id,PRESETS.get(id));
                 for(String id:p.getProperty("custom.ids","").split(",")){
                     if(id.isBlank())continue;
-                    add(new Preset(id,p.getProperty(id+".name",id),bool(p,id+".enabled",true),
+                    Preset customPreset=new Preset(id,p.getProperty(id+".name",id),bool(p,id+".enabled",true),
                         bool(p,id+".customCamera",true),bool(p,id+".lookAtPlayer",true),bool(p,id+".firstPerson",false),false,
                         num(p,id+".x",0),num(p,id+".y",3),num(p,id+".z",-5),(float)num(p,id+".yaw",0),
-                        (float)num(p,id+".pitch",0),(float)num(p,id+".fov",70)));
+                        (float)num(p,id+".pitch",0),(float)num(p,id+".fov",70));
+                    customPreset.customFov=bool(p,id+".customFov",true);
+                    add(customPreset);
                 }
             }
         }catch(IOException ignored){}
