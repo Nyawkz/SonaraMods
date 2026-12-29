@@ -40,7 +40,8 @@ public final class PerspectiveController {
             Files.createDirectories(file().getParent());
             if(Files.exists(file())){
                 Properties p=new Properties();try(InputStream in=Files.newInputStream(file())){p.load(in);}
-                currentId=p.getProperty("current",currentId);\n                if(currentId.equals("top_down"))currentId="dungeons_view";
+                currentId=p.getProperty("current",currentId);
+                if(currentId.equals("top_down"))currentId="dungeons_view";
                 for(String id:PRESETS.keySet())readPreset(p,id,PRESETS.get(id));
                 for(String id:p.getProperty("custom.ids","").split(",")){
                     if(id.isBlank())continue;
@@ -92,7 +93,7 @@ public final class PerspectiveController {
             p.setProperty(id+".pitch",Float.toString(v.pitch));p.setProperty(id+".fov",Float.toString(v.fov));
             p.setProperty(id+".lookAtPlayer",Boolean.toString(v.lookAtPlayer));p.setProperty(id+".customFov",Boolean.toString(v.customFov));
             p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));p.setProperty(id+".front",Boolean.toString(v.front));
-            if(!Set.of("first_person","third_person","front_view","dungeons_view","side_view","low_angle","top_down","under_view").contains(id)){
+            if(!Set.of("first_person","third_person","front_view","dungeons_view","side_view","low_angle","top_down").contains(id)){
                 custom.add(id);p.setProperty(id+".name",v.name);p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));
             }
         }
