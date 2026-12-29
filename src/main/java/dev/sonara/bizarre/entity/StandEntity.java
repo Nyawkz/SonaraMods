@@ -19,7 +19,7 @@ public final class StandEntity extends ArmorStand {
  private int dismissTicks=0,lastOwnerHurtTimestamp=-1,autonomousAttackReadyTick=0;
  private LivingEntity autonomousTarget;
  public StandEntity(EntityType<? extends ArmorStand> type,Level level){
-  super(type,level);setNoGravity(true);setNoBasePlate(true);setShowArms(true);setInvulnerable(true);setSilent(true);setCustomNameVisible(false);
+  super(type,level);setInvisible(false);setNoGravity(true);setNoBasePlate(true);setShowArms(true);setInvulnerable(true);setSilent(true);setCustomNameVisible(false);
  }
  @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
   super.defineSynchedData(builder);builder.define(OWNER,Optional.empty());builder.define(STAND_ID,"star_platinum");builder.define(ANIMATION,StandAnimation.IDLE.ordinal());builder.define(ANIMATION_START,0);
