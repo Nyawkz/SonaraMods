@@ -1,8 +1,6 @@
 package dev.sonara.starfps;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.ParticleStatus;
@@ -10,6 +8,8 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -18,9 +18,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.*;
 import java.nio.file.*;
@@ -33,22 +31,21 @@ public final class StarFps {
     public StarFps() {}
 }
 
-@EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
-final class StarFpsKeybinds {
-    static final KeyMapping OPEN = new KeyMapping("key.starfps.open",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F8,"key.categories.starfps");
-    private StarFpsKeybinds() {}
-    @SubscribeEvent static void register(RegisterKeyMappingsEvent event) { event.register(OPEN); }
-}
-
 @EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
 final class StarFpsClientEvents {
     private StarFpsClientEvents() {}
-    @SubscribeEvent static void tick(ClientTickEvent.Post event) {
-        while(StarFpsKeybinds.OPEN.consumeClick()) {
-            Minecraft mc=Minecraft.getInstance();
-            if(mc.screen==null) { StarFpsProfiles.load(); mc.setScreen(new StarFpsScreen()); }
-        }
-        StarFpsOptimizer.tick();
+    @SubscribeEvent static void tick(ClientTickEvent.Post event) { StarFpsOptimizer.tick(); }
+}
+
+@EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
+final class StarFpsMenuIntegration {
+    private StarFpsMenuIntegration() {}
+    @SubscribeEvent static void addGraphicsButton(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof VideoSettingsScreen screen)) return;
+        event.addListener(Button.builder(Component.literal("StarFPS"), button -> {
+            StarFpsProfiles.load();
+            Minecraft.getInstance().setScreen(new StarFpsScreen());
+        }).bounds(screen.width / 2 - 100, screen.height - 52, 98, 20).build());
     }
 }
 
@@ -119,7 +116,7 @@ final class StarFpsProfiles {
 final class StarFpsOptimizer {
     private record Snapshot(int rd,double entities,ParticleStatus particles,CloudStatus clouds,int blend,int mipmaps,boolean shadows,boolean ao) {}
     private static Snapshot baseline;
-    private static int dynamicDistance=-1,ticks,stable;
+    private static int dynamicDistance=-1,ticks,lowSamples,highSamples;
     private static Path baselineFile(){return FMLPaths.CONFIGDIR.get().resolve("starfps").resolve("vanilla.properties");}
     private StarFpsOptimizer() {}
     static void apply(StarFpsProfiles.Profile p) {
@@ -127,20 +124,23 @@ final class StarFpsOptimizer {
         if(p.disabled){restore(o);return;}
         if(baseline==null)baseline=loadBaseline();
         if(baseline==null){baseline=capture(o);saveBaseline(baseline);}
-        dynamicDistance=p.renderDistance;applyValues(o,p,dynamicDistance);
+        dynamicDistance=p.renderDistance;ticks=0;lowSamples=0;highSamples=0;applyValues(o,p,dynamicDistance);
     }
     static void tick() {
         StarFpsProfiles.Profile p=StarFpsProfiles.current();
-        if(p==null||p.disabled||!p.adaptive)return;
+        if(p==null||p.disabled||!p.adaptive||net.neoforged.fml.ModList.get().isLoaded("distanthorizons"))return;
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null||mc.player==null||mc.screen!=null)return;
-        if(++ticks<40)return;ticks=0;
+        if(++ticks<100)return;ticks=0;
         int fps=mc.getFps(),next=dynamicDistance<0?p.renderDistance:dynamicDistance;
-        if(fps<p.targetFps-7){next=Math.max(2,next-1);stable=0;}
-        else if(fps>p.targetFps+15){if(++stable>=5){next=Math.min(p.renderDistance,next+1);stable=0;}}
-        else stable=0;
+        if(fps<p.targetFps-10){lowSamples++;highSamples=0;}
+        else if(fps>p.targetFps+20){highSamples++;lowSamples=0;}
+        else {lowSamples=0;highSamples=0;}
+        if(lowSamples>=3){next=Math.max(2,next-1);lowSamples=0;highSamples=0;}
+        else if(highSamples>=6){next=Math.min(p.renderDistance,next+1);lowSamples=0;highSamples=0;}
         if(next!=dynamicDistance){dynamicDistance=next;applyValues(mc.options,p,next);}
     }
+    static int actualDistance(){return dynamicDistance<0?Minecraft.getInstance().options.renderDistance().get():dynamicDistance;}
     private static void applyValues(Options o,StarFpsProfiles.Profile p,int rd) {
         o.renderDistance().set(Math.max(2,Math.min(32,rd)));
         o.entityDistanceScaling().set(Math.max(.25,Math.min(1,p.entityDistance/100.0)));
@@ -203,7 +203,12 @@ final class StarFpsScreen extends Screen {
         addRenderableWidget(slider(l,229,195,"Смешивание биомов",0,7,profile.biomeBlend,v->profile.biomeBlend=v));
         addRenderableWidget(slider(r,112,195,"Mipmap",0,4,profile.mipmaps,v->profile.mipmaps=v));
         addRenderableWidget(slider(r,151,195,"Целевой FPS",20,120,profile.targetFps,v->profile.targetFps=v));
-        addRenderableWidget(toggle(r,190,"Адаптивная дальность",profile.adaptive,v->profile.adaptive=v));
+        Button adaptiveButton=toggle(r,190,"Адаптивная дальность",profile.adaptive,v->profile.adaptive=v);
+        if(net.neoforged.fml.ModList.get().isLoaded("distanthorizons")) {
+            adaptiveButton.active=false;
+            profile.adaptive=false;
+        }
+        addRenderableWidget(adaptiveButton);
         addRenderableWidget(toggle(r,219,"Облака",profile.clouds,v->profile.clouds=v));
         addRenderableWidget(toggle(r,248,"Тени сущностей",profile.shadows,v->profile.shadows=v));
         name=new EditBox(font,l,306,250,22,Component.literal("Имя профиля"));name.setMaxLength(32);name.setHint(Component.literal("Название нового профиля"));addRenderableWidget(name);
@@ -213,7 +218,7 @@ final class StarFpsScreen extends Screen {
     private AbstractSliderButton slider(int x,int y,int w,String label,int min,int max,int initial,IntConsumer change) {
         return new AbstractSliderButton(x,y,w,22,Component.empty(),(double)(initial-min)/(max-min)) {
             private int current=initial;
-            @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(label+": "+current));}
+            @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(""+current));}
             @Override protected void applyValue(){current=min+(int)Math.round(this.value*(max-min));change.accept(current);StarFpsOptimizer.apply(profile);}
         };
     }

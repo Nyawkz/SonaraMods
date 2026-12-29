@@ -3,7 +3,7 @@ loaderVersion="[1,)"
 license="All Rights Reserved"
 [[mods]]
 modId="starfps"
-version="1.0.0"
+version="1.1.0"
 displayName="StarFPS"
 authors="Sonara"
 description='''Client-side performance profiles and custom optimization controls for Minecraft.'''

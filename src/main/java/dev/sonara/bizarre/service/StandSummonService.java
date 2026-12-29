@@ -16,18 +16,31 @@ public final class StandSummonService {
  }
  public static void toggle(ServerPlayer player){
   if(!PlayerStandData.hasStand(player))return;
-  boolean summoned=PlayerStandData.toggleSummoned(player);
-  if(summoned)summon(player);else dismiss(player);
+  StandEntity existing=findSummoned(player);
+  if(existing!=null){
+   existing.beginDismiss();
+   PlayerStandData.setSummoned(player,false);
+   return;
+  }
+  PlayerStandData.setSummoned(player,true);
+  summon(player);
  }
  private static void summon(ServerPlayer player){
-  StandEntity stand=new StandEntity(ModEntities.STAND.get(),player.level());stand.setOwner(player);stand.setStandId(PlayerStandData.getStand(player));
-  Vec3 look=player.getLookAngle();Vec3 pos=player.position().subtract(look.x*1.05,0,look.z*1.05).add(0,0.62,0);
-  stand.moveTo(pos.x,pos.y,pos.z,player.getYRot(),0);stand.playAnimation(StandAnimation.SUMMON);player.level().addFreshEntity(stand);
+  if(!PlayerStandData.hasStand(player)||findSummoned(player)!=null)return;
+  StandEntity stand=new StandEntity(ModEntities.STAND.get(),player.level());
+  stand.setOwner(player);
+  stand.setStandId(PlayerStandData.getStand(player));
+  Vec3 look=player.getLookAngle();
+  Vec3 pos=player.position().subtract(look.x*1.05,0,look.z*1.05).add(0,0.62,0);
+  stand.moveTo(pos.x,pos.y,pos.z,player.getYRot(),0);
+  stand.playAnimation(StandAnimation.SUMMON);
+  if(!player.level().addFreshEntity(stand))PlayerStandData.setSummoned(player,false);
  }
  public static void dismiss(Player player){
-  for(StandEntity stand:player.level().getEntitiesOfClass(StandEntity.class,player.getBoundingBox().inflate(128),e->e.isOwnedBy(player)))stand.beginDismiss();
+  for(StandEntity stand:player.level().getEntitiesOfClass(StandEntity.class,player.getBoundingBox().inflate(256),e->e.isOwnedBy(player)))stand.beginDismiss();
+  PlayerStandData.setSummoned(player,false);
  }
  public static StandEntity findSummoned(Player player){
-  return player.level().getEntitiesOfClass(StandEntity.class,player.getBoundingBox().inflate(128),e->e.isOwnedBy(player)).stream().findFirst().orElse(null);
+  return player.level().getEntitiesOfClass(StandEntity.class,player.getBoundingBox().inflate(256),e->e.isOwnedBy(player)).stream().findFirst().orElse(null);
  }
 }

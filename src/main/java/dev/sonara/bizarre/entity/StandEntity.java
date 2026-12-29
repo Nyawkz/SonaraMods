@@ -26,6 +26,7 @@ public final class StandEntity extends ArmorStand {
  }
  public void setOwner(Player owner){entityData.set(OWNER,Optional.of(owner.getUUID()));lastOwnerHurtTimestamp=owner.getLastHurtByMobTimestamp();}
  public boolean isOwnedBy(Player player){return entityData.get(OWNER).filter(player.getUUID()::equals).isPresent();}
+ public Optional<UUID> getOwnerId(){return entityData.get(OWNER);}
  public String getStandId(){return entityData.get(STAND_ID);}
  public void setStandId(String id){entityData.set(STAND_ID,id);}
  public void playAnimation(StandAnimation animation){entityData.set(ANIMATION,animation.ordinal());entityData.set(ANIMATION_START,tickCount);}

@@ -23,16 +23,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
-      - name: Build every Gradle mod project
+      - name: Build all mod projects
         run: ./gradlew --no-daemon clean build
-      - name: Verify and stage JARs
+      - name: Verify and stage mod JARs
         shell: bash
         run: |
           set -euo pipefail
           SBA_JAR="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
           STARFPS_JAR="$(find starfps/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          PERSPECTIVE_JAR="$(find perspective/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
           test -s "$SBA_JAR"
           test -s "$STARFPS_JAR"
+          test -s "$PERSPECTIVE_JAR"
           jar tf "$SBA_JAR" > /tmp/sba.txt
           grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/sba.txt
           for disk in empty_disk star_platinum_disk the_world_disk whitesnake_disk c_moon_disk hierophant_green_disk; do
@@ -42,20 +44,40 @@ jobs:
           jar tf "$STARFPS_JAR" > /tmp/starfps.txt
           grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/starfps.txt
           grep -Fxq 'dev/sonara/starfps/StarFps.class' /tmp/starfps.txt
+          jar tf "$PERSPECTIVE_JAR" > /tmp/perspective.txt
+          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/perspective.txt
+          grep -Fxq 'perspective.mixins.json' /tmp/perspective.txt
+          grep -Fxq 'perspective.refmap.json' /tmp/perspective.txt
+          grep -Fxq 'dev/sonara/perspective/mixin/CameraMixin.class' /tmp/perspective.txt
+          grep -Fxq 'dev/sonara/perspective/mixin/MinecraftMixin.class' /tmp/perspective.txt
           mkdir -p release
-          cp "$SBA_JAR" "$STARFPS_JAR" release/
+          cp "$SBA_JAR" "$STARFPS_JAR" "$PERSPECTIVE_JAR" release/
       - name: Publish collection release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.2.0 release/*.jar --title "SonaraMods v0.2.0" --notes "Updated in this collection release:
-          - Sonara's Bizarre Adventure 0.1.1
-          - StarFPS 1.0.0
+          set -euo pipefail
+          if gh release view v0.3.0 >/dev/null 2>&1; then
+            gh release upload v0.3.0 release/*.jar --clobber
+            gh release edit v0.3.0 --title "SonaraMods v0.3.0" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.2
+          - StarFPS 1.1.0
+          - Perspective 1.0.0
 
           AutoEMC was not changed and is not included."
-      - name: Verify release assets
+          else
+            gh release create v0.3.0 release/*.jar --title "SonaraMods v0.3.0" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.2
+          - StarFPS 1.1.0
+          - Perspective 1.0.0
+
+          AutoEMC was not changed and is not included."
+          fi
+      - name: Verify published release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v0.2.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.0.0.jar'
-          gh release view v0.2.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.1.jar'
+          set -euo pipefail
+          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.2.jar'
+          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.0.jar'
+          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.0.jar'

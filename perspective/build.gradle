@@ -1,0 +1,22 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.152' }
+version = perspective_version
+group = perspective_mod_group
+base { archivesName = 'perspective' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
+dependencies {
+ compileOnly 'org.spongepowered:mixin:0.8.5'
+ annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+mixin {
+ add sourceSets.main, 'perspective.refmap.json'
+ config 'perspective.mixins.json'
+}
+jar { manifest.attributes(['MixinConfigs': 'perspective.mixins.json']) }
+neoForge {
+ version = neo_version
+ parchment { mappingsVersion = parchment_mappings_version; minecraftVersion = parchment_minecraft_version }
+ runs { client { client() } }
+ mods { perspective { sourceSet(sourceSets.main) } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }

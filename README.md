@@ -11,3 +11,8 @@ Press **F8** to open the settings. Built-in profiles: Performance, Low, Potato a
 
 ## Build
 Java 21. Run `./gradlew clean build` (Windows: `gradlew.bat clean build`).
+
+
+## Perspective
+
+A configurable F5 camera cycle for Minecraft 1.21.1 / NeoForge. Includes first/third-person views, front view, top-down, side, low-angle and under-player presets, plus editable custom camera presets. Configure it from **Options → Video Settings → Perspective**.
