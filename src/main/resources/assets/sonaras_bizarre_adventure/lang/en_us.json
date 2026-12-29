@@ -1,0 +1,12 @@
+{
+"itemGroup.sonaras_bizarre_adventure.disks":"Sonara's Bizarre Adventure — Disks",
+"item.sonaras_bizarre_adventure.empty_disk":"Empty Disk",
+"item.sonaras_bizarre_adventure.star_platinum_disk":"Star Platinum Disk",
+"item.sonaras_bizarre_adventure.the_world_disk":"The World Disk",
+"item.sonaras_bizarre_adventure.whitesnake_disk":"Whitesnake Disk",
+"item.sonaras_bizarre_adventure.c_moon_disk":"C-Moon Disk",
+"item.sonaras_bizarre_adventure.hierophant_green_disk":"Hierophant Green Disk",
+"stand.sba.star_platinum":"Star Platinum","stand.sba.the_world":"The World","stand.sba.whitesnake":"Whitesnake","stand.sba.c_moon":"C-Moon","stand.sba.hierophant_green":"Hierophant Green",
+"message.sba.disk_cleared":"Your Stand has been removed.","message.sba.disk_installed":"Stand acquired: %s","message.sba.stand_summoned":"Stand summoned.","message.sba.stand_dismissed":"Stand dismissed.",
+"key.sba.summon_stand":"Summon / Dismiss Stand","key.categories.sba":"Sonara's Bizarre Adventure"
+}
