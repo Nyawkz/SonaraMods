@@ -62,6 +62,7 @@ public final class PerspectiveController {
         v.enabled=bool(p,id+".enabled",v.enabled);v.x=num(p,id+".x",v.x);v.y=num(p,id+".y",v.y);v.z=num(p,id+".z",v.z);
         v.yaw=(float)num(p,id+".yaw",v.yaw);v.pitch=(float)num(p,id+".pitch",v.pitch);v.fov=(float)num(p,id+".fov",v.fov);
         v.lookAtPlayer=bool(p,id+".lookAtPlayer",v.lookAtPlayer);v.customFov=bool(p,id+".customFov",v.customFov);
+        v.customCamera=bool(p,id+".customCamera",v.customCamera);v.firstPerson=bool(p,id+".firstPerson",v.firstPerson);v.front=bool(p,id+".front",v.front);
     }
     public static synchronized List<Preset> all(){load();return new ArrayList<>(PRESETS.values());}
     public static synchronized Preset current(){load();return PRESETS.get(currentId);}
@@ -89,6 +90,7 @@ public final class PerspectiveController {
             p.setProperty(id+".y",Double.toString(v.y));p.setProperty(id+".z",Double.toString(v.z));p.setProperty(id+".yaw",Float.toString(v.yaw));
             p.setProperty(id+".pitch",Float.toString(v.pitch));p.setProperty(id+".fov",Float.toString(v.fov));
             p.setProperty(id+".lookAtPlayer",Boolean.toString(v.lookAtPlayer));p.setProperty(id+".customFov",Boolean.toString(v.customFov));
+            p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));p.setProperty(id+".front",Boolean.toString(v.front));
             if(!Set.of("first_person","third_person","front_view","top_down","side_view","low_angle","under_view").contains(id)){
                 custom.add(id);p.setProperty(id+".name",v.name);p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));
             }

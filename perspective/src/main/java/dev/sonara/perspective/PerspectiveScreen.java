@@ -18,23 +18,24 @@ final class PerspectiveMenuEvents {
     private PerspectiveMenuEvents(){}
     @SubscribeEvent static void addButton(ScreenEvent.Init.Post event){
         if(!(event.getScreen() instanceof VideoSettingsScreen screen))return;
-        event.addListener(Button.builder(Component.literal("Perspective"),b->Minecraft.getInstance().setScreen(new PerspectiveScreen()))
+        event.addListener(Button.builder(Component.literal("Perspective"),b->Minecraft.getInstance().setScreen(new PerspectiveScreen(screen)))
             .bounds(screen.width/2+2,screen.height-52,98,20).build());
     }
 }
 
 final class PerspectiveScreen extends Screen {
+    private final Screen parent;
     private PerspectiveController.Preset selected;
     private EditBox customName;
-    PerspectiveScreen(){super(Component.literal("Perspective"));}
+    PerspectiveScreen(Screen parent){super(Component.literal("Perspective"));this.parent=parent;}
     @Override protected void init(){
         PerspectiveController.load();int left=18,right=Math.max(190,width/2-8);
         List<PerspectiveController.Preset> presets=PerspectiveController.all();int y=38;
         for(PerspectiveController.Preset preset:presets){
             addRenderableWidget(Button.builder(Component.literal((preset.id.equals(PerspectiveController.current().id)?"» ":"")+preset.name),
-                b->{PerspectiveController.select(preset.id);minecraft.setScreen(new PerspectiveScreen());}).bounds(left,y,150,20).build());
+                b->{PerspectiveController.select(preset.id);minecraft.setScreen(new PerspectiveScreen(parent));}).bounds(left,y,150,20).build());
             addRenderableWidget(Button.builder(Component.literal(preset.enabled?"В цикле: ВКЛ":"В цикле: ВЫКЛ"),
-                b->{PerspectiveController.setEnabled(preset.id,!preset.enabled);minecraft.setScreen(new PerspectiveScreen());})
+                b->{PerspectiveController.setEnabled(preset.id,!preset.enabled);minecraft.setScreen(new PerspectiveScreen(parent));})
                 .bounds(left,y+20,150,18).build());
             y+=43;
         }
@@ -49,7 +50,7 @@ final class PerspectiveScreen extends Screen {
         addRenderableWidget(toggle(right,308,220,"От первого лица",selected.firstPerson,v->{selected.firstPerson=v;selected.customCamera=!v;PerspectiveController.refresh();}));
         customName=new EditBox(font,right,334,220,20,Component.literal("Имя нового пресета"));
         customName.setMaxLength(32);customName.setHint(Component.literal("Название нового ракурса"));addRenderableWidget(customName);
-        addRenderableWidget(Button.builder(Component.literal("Сохранить как новый"),b->{PerspectiveController.saveAs(customName.getValue());minecraft.setScreen(new PerspectiveScreen());})
+        addRenderableWidget(Button.builder(Component.literal("Сохранить как новый"),b->{PerspectiveController.saveAs(customName.getValue());minecraft.setScreen(new PerspectiveScreen(parent));})
             .bounds(right,358,220,20).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"),b->{PerspectiveController.save();onClose();}).bounds(width/2-50,height-28,100,20).build());
     }
@@ -70,5 +71,6 @@ final class PerspectiveScreen extends Screen {
         g.drawString(font,"F5 переключает только включённые ракурсы.",18,height-42,0xA0A0A0);
         super.render(g,mx,my,partial);
     }
+    @Override public void onClose(){minecraft.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }

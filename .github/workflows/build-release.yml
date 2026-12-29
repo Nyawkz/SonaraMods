@@ -46,10 +46,9 @@ jobs:
           grep -Fxq 'dev/sonara/starfps/StarFps.class' /tmp/starfps.txt
           jar tf "$PERSPECTIVE_JAR" > /tmp/perspective.txt
           grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/perspective.txt
-          grep -Fxq 'perspective.mixins.json' /tmp/perspective.txt
-          grep -Fxq 'perspective.refmap.json' /tmp/perspective.txt
-          grep -Fxq 'dev/sonara/perspective/mixin/CameraMixin.class' /tmp/perspective.txt
-          grep -Fxq 'dev/sonara/perspective/mixin/MinecraftMixin.class' /tmp/perspective.txt
+          grep -Fxq 'META-INF/accesstransformer.cfg' /tmp/perspective.txt
+          grep -Fxq 'dev/sonara/perspective/PerspectiveViewportEvents.class' /tmp/perspective.txt
+          grep -Fxq 'dev/sonara/perspective/PerspectiveKeybindRegistration.class' /tmp/perspective.txt
           mkdir -p release
           cp "$SBA_JAR" "$STARFPS_JAR" "$PERSPECTIVE_JAR" release/
       - name: Publish collection release

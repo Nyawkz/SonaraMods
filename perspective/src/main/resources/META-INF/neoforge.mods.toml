@@ -7,8 +7,6 @@ version="1.0.0"
 displayName="Perspective"
 authors="Sonara"
 description='''Configurable F5 camera cycle with built-in and custom camera presets.'''
-[[mixins]]
-config="perspective.mixins.json"
 [[dependencies.perspective]]
 modId="neoforge"
 type="required"
