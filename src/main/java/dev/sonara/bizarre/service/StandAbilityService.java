@@ -43,8 +43,7 @@ public final class StandAbilityService {
  }
  private static void starPlatinum(ServerPlayer player,StandEntity stand){
   stand.playAnimation(StandAnimation.BARRAGE);
-  List<LivingEntity> targets=cone(player,5.0,0.28);
-  for(LivingEntity target:targets){target.hurt(player.damageSources().playerAttack(player),7.0f);target.knockback(0.55,player.getX()-target.getX(),player.getZ()-target.getZ());}
+  for(LivingEntity target:cone(player,5.0,0.28)){target.hurt(player.damageSources().playerAttack(player),7.0f);target.knockback(0.55,player.getX()-target.getX(),player.getZ()-target.getZ());}
   player.displayClientMessage(Component.translatable("ability.sba.star_platinum"),true);
  }
  private static void theWorld(ServerPlayer player,StandEntity stand){
@@ -54,16 +53,13 @@ public final class StandAbilityService {
  }
  private static void whitesnake(ServerPlayer player,StandEntity stand){
   stand.playAnimation(StandAnimation.ABILITY);
-  LivingEntity target=cone(player,5.0,0.25).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+  LivingEntity target=cone(player,5.0,0.25).stream().min(Comparator.comparingDouble(e->player.distanceToSqr(e))).orElse(null);
   if(target instanceof ServerPlayer victim&&PlayerStandData.hasStand(victim)){
    String extracted=PlayerStandData.getStand(victim);StandSummonService.install(victim,null);
    ItemEntity disk=new ItemEntity(player.level(),victim.getX(),victim.getY()+0.5,victim.getZ(),ModItems.diskStackFor(extracted));
    if(!disk.getItem().isEmpty())player.level().addFreshEntity(disk);
    victim.displayClientMessage(Component.translatable("message.sba.disc_extracted"),true);
-  }else if(target!=null){
-   target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,100,1));
-   target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,60,1));
-  }
+  }else if(target!=null){target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,100,1));target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,60,1));}
   player.displayClientMessage(Component.translatable("ability.sba.whitesnake"),true);
  }
  private static void cMoon(ServerPlayer player,StandEntity stand){
@@ -74,8 +70,7 @@ public final class StandAbilityService {
  private static void hierophantGreen(ServerPlayer player,StandEntity stand){
   stand.playAnimation(StandAnimation.HEAVY);
   for(LivingEntity target:cone(player,13.0,0.48)){
-   target.hurt(player.damageSources().playerAttack(player),4.5f);
-   target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,70,1));
+   target.hurt(player.damageSources().playerAttack(player),4.5f);target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,70,1));
    if(player.level() instanceof net.minecraft.server.level.ServerLevel server)server.sendParticles(ParticleTypes.CRIT,target.getX(),target.getY()+target.getBbHeight()*0.5,target.getZ(),8,0.25,0.25,0.25,0.02);
   }
   player.displayClientMessage(Component.translatable("ability.sba.hierophant_green"),true);

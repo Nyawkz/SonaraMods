@@ -26,7 +26,7 @@ public final class StandEntity extends ArmorStand {
  public boolean isOwnedBy(Player player){return entityData.get(OWNER).filter(player.getUUID()::equals).isPresent();}
  public String getStandId(){return entityData.get(STAND_ID);}
  public void setStandId(String id){entityData.set(STAND_ID,id);}
- public void playAnimation(StandAnimation animation){entityData.set(ANIMATION,animation.ordinal());entityData.set(ANIMATION_START(tickCount));}
+ public void playAnimation(StandAnimation animation){entityData.set(ANIMATION,animation.ordinal());entityData.set(ANIMATION_START,tickCount);}
  public StandAnimation getAnimation(){return StandAnimation.fromId(entityData.get(ANIMATION));}
  public int getAnimationElapsed(){return Math.max(0,tickCount-entityData.get(ANIMATION_START));}
  public void beginDismiss(){playAnimation(StandAnimation.DISMISS);dismissTicks=StandAnimation.DISMISS.duration();}
@@ -39,10 +39,8 @@ public final class StandEntity extends ArmorStand {
   Player owner=level().getPlayerByUUID(ownerId.get());
   if(owner==null||!owner.isAlive()){discard();return;}
   if(getAnimation()!=StandAnimation.IDLE&&getAnimationElapsed()>=getAnimation().duration())playAnimation(StandAnimation.IDLE);
-  Vec3 look=owner.getLookAngle();
-  Vec3 target=owner.position().subtract(look.x*1.05,0,look.z*1.05).add(0,0.62,0);
-  Vec3 smoothed=position().lerp(target,0.32);
-  setPos(smoothed.x,smoothed.y,smoothed.z);setYRot(owner.getYRot());setXRot(owner.getXRot()*0.12f);
+  Vec3 look=owner.getLookAngle();Vec3 target=owner.position().subtract(look.x*1.05,0,look.z*1.05).add(0,0.62,0);
+  Vec3 smoothed=position().lerp(target,0.32);setPos(smoothed.x,smoothed.y,smoothed.z);setYRot(owner.getYRot());setXRot(owner.getXRot()*0.12f);
  }
  @Override public boolean isPushable(){return false;}
  @Override public boolean isPickable(){return false;}
