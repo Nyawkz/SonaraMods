@@ -207,14 +207,14 @@ final class StarFpsScreen extends Screen {
         addRenderableWidget(toggle(r,219,"Облака",profile.clouds,v->profile.clouds=v));
         addRenderableWidget(toggle(r,248,"Тени сущностей",profile.shadows,v->profile.shadows=v));
         name=new EditBox(font,l,306,250,22,Component.literal("Имя профиля"));name.setMaxLength(32);name.setHint(Component.literal("Название нового профиля"));addRenderableWidget(name);
-        addRenderableWidget(Button.builder(Component.literal("Сохранить свой профиль"),b->{if(!name.this.value.isBlank()){StarFpsProfiles.save(name.getValue(),profile);minecraft.setScreen(new StarFpsScreen());}}).bounds(l+258,306,175,22).build());
+        addRenderableWidget(Button.builder(Component.literal("Сохранить свой профиль"),b->{if(!name.getValue().isBlank()){StarFpsProfiles.save(name.getValue(),profile);minecraft.setScreen(new StarFpsScreen());}}).bounds(l+258,306,175,22).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose()).bounds(c-50,height-34,100,22).build());
     }
     private AbstractSliderButton slider(int x,int y,int w,String label,int min,int max,int initial,IntConsumer change) {
         return new AbstractSliderButton(x,y,w,22,Component.empty(),(double)(initial-min)/(max-min)) {
             private int current=initial;
-            @Override protected void updateMessage(){current=min+(int)Math.round(getValue()*(max-min));setMessage(Component.literal(label+": "+current));}
-            @Override protected void applyValue(){current=min+(int)Math.round(getValue()*(max-min));change.accept(current);StarFpsOptimizer.apply(profile);}
+            @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(label+": "+current));}
+            @Override protected void applyValue(){current=min+(int)Math.round(this.value*(max-min));change.accept(current);StarFpsOptimizer.apply(profile);}
         };
     }
     private Button toggle(int x,int y,String label,boolean initial,java.util.function.Consumer<Boolean> change) {
