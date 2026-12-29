@@ -55,13 +55,39 @@ tasks.register('generateSbaTextures') {
   standPalettes.each{k,p->
    def im=new java.awt.image.BufferedImage(128,128,java.awt.image.BufferedImage.TYPE_INT_ARGB);def g=im.createGraphics()
    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
-   g.setPaint(new java.awt.GradientPaint(0,0,c(p[1]),128,128,c(p[0])));g.fillRect(0,0,128,128)
-   g.setColor(c(p[2]));g.setStroke(new java.awt.BasicStroke(2f));g.drawRect(2,2,123,123)
-   for(int y=8;y<128;y+=16){g.setColor(new java.awt.Color(c(p[3]).getRed(),c(p[3]).getGreen(),c(p[3]).getBlue(),75));g.drawLine(0,y,128,y+12)}
-   g.setColor(c(p[2]));g.fillOval(53,8,22,22);g.fillRoundRect(39,31,50,42,12,12)
-   g.setColor(c(p[1]));g.fillOval(57,15,5,5);g.fillOval(67,15,5,5)
-   g.setColor(c(p[2]));g.fillRoundRect(24,36,17,35,7,7);g.fillRoundRect(87,36,17,35,7,7)
-   g.setColor(c(p[3]));g.fillRoundRect(45,72,15,44,5,5);g.fillRoundRect(68,72,15,44,5,5)
+   g.setColor(c(p[0]));g.fillRect(0,0,128,128)
+   def panel={x,y,w,h,fill->
+    g.setColor(c(fill));g.fillRect(x,y,w,h);g.setColor(c(p[1]));g.setStroke(new java.awt.BasicStroke(1.5f));g.drawRect(x,y,w,h)
+    g.setColor(c(p[2]));g.drawLine(x+2,y+2,x+w-3,y+2);g.drawLine(x+2,y+2,x+2,y+h-3)
+   }
+   // Head UV island: helmet shell, brow, eye lenses and jaw.
+   panel(0,0,28,16,p[0]);g.setColor(c(p[1]));g.fillRect(3,5,22,3)
+   g.setColor(c(p[2]));g.fillRect(7,8,5,2);g.fillRect(17,8,5,2)
+   g.setColor(c(p[3]));g.fillRect(5,12,18,2)
+   // Torso UV island: layered chest armour and a signature core.
+   panel(0,30,30,18,p[0]);g.setColor(c(p[1]));g.fillPolygon([3,15,27,24,15,6] as int[],[33,31,33,44,47,44] as int[],6)
+   g.setColor(c(p[2]));g.fillPolygon([8,15,22,18,15,12] as int[],[35,33,35,42,44,42] as int[],6)
+   g.setColor(c(p[3]));g.fillOval(12,37,6,6)
+   // Waist and abdomen segments.
+   panel(0,48,20,12,p[3]);g.setColor(c(p[1]));for(int y=51;y<59;y+=4)g.drawLine(2,y,18,y)
+   // Upper arms, forearms, fists, legs and shoulder plates.
+   panel(0,62,20,18,p[0]);g.setColor(c(p[2]));g.fillRect(4,64,3,14);g.fillRect(13,64,3,14)
+   panel(38,62,16,12,p[3]);g.setColor(c(p[2]));g.drawLine(40,64,52,64);g.drawLine(40,69,52,69)
+   panel(54,62,16,12,p[0]);g.setColor(c(p[2]));g.fillRect(58,65,8,5)
+   panel(0,82,20,16,p[0]);g.setColor(c(p[1]));g.fillRect(2,91,16,5);g.setColor(c(p[2]));g.drawLine(3,84,17,84)
+   panel(38,82,20,12,p[0]);g.setColor(c(p[2]));g.drawLine(40,84,56,84);g.drawLine(48,84,48,92)
+   // Distinctive insignia etched into the armour atlas.
+   g.setColor(c(p[2]))
+   if(k=='star_platinum'){g.drawPolygon([64,70,76,70,64] as int[],[31,36,39,43,47] as int[],5);g.drawLine(64,32,64,46);g.drawLine(57,39,71,39)}
+   else if(k=='the_world'){g.drawOval(59,34,10,10);g.drawLine(64,36,64,40);g.drawLine(64,40,68,42)}
+   else if(k=='whitesnake'){g.drawArc(58,33,14,14,35,285);g.fillOval(63,39,3,3)}
+   else if(k=='c_moon'){g.drawArc(57,32,15,16,55,250);g.drawArc(62,34,10,12,235,240)}
+   else {g.fillPolygon([64,58,64,70] as int[],[32,41,48,41] as int[],4);g.drawLine(64,34,64,46)}
+   // Accessory UV islands match the five stand-specific head silhouettes.
+   panel(70,0,20,10,p[3]);panel(70,12,20,10,p[3]);panel(70,24,20,10,p[3]);panel(70,40,20,12,p[3]);panel(70,56,20,14,p[3])
+   g.setColor(c(p[2]));g.drawLine(73,4,87,4);g.drawLine(73,16,87,16);g.drawLine(73,28,87,28)
+   for(int y=43;y<51;y+=3)g.drawLine(73,y,87,y)
+   for(int y=59;y<68;y+=3)g.drawLine(73,y,87,y)
    g.dispose();javax.imageio.ImageIO.write(im,'png',new File(standDir,k+'.png'))
   }
  }
