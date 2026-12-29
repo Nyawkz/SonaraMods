@@ -1,6 +1,7 @@
 package dev.sonara.arcanecombat;
 import dev.sonara.arcanecombat.network.ArcaneNetwork;
 import dev.sonara.arcanecombat.registry.ArcaneItems;
+import dev.sonara.arcanecombat.registry.ArcaneMenus;
 import dev.sonara.arcanecombat.service.ArcaneService;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -11,6 +12,7 @@ public final class ArcaneCombat {
     public ArcaneCombat(IEventBus modBus) {
         ArcaneItems.ITEMS.register(modBus);
         ArcaneItems.CREATIVE_TABS.register(modBus);
+        ArcaneMenus.MENUS.register(modBus);
         modBus.addListener(ArcaneNetwork::registerPayloads);
         NeoForge.EVENT_BUS.addListener(ArcaneService::onPlayerLogin);
         NeoForge.EVENT_BUS.addListener(ArcaneService::onPlayerClone);
