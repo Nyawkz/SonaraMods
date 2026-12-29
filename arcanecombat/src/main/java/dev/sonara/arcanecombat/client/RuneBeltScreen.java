@@ -10,7 +10,9 @@ public final class RuneBeltScreen extends AbstractContainerScreen<RuneBeltMenu> 
     private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
 
     public RuneBeltScreen(RuneBeltMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 132);
+        super(menu, inventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 132;
         this.titleLabelX = 8;
         this.titleLabelY = 6;
         this.inventoryLabelX = 8;
