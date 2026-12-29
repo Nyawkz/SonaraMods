@@ -12,6 +12,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: v0.6.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -79,8 +81,8 @@ jobs:
           Updater contents: Arcane Combat, StarFPS, Perspective and Stargaze.
           Sonara's Bizarre Adventure is intentionally excluded from this release and manifest.
           Crafting recipes support recipe-based EMC calculation via ProjectE/AutoEMC."
-          if gh release view $RELEASE_TAG >/dev/null 2>&1; then
-            gh release edit $RELEASE_TAG --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
           else
             gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
           fi
@@ -115,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'arcane-combat-0.1.4.jar'
-          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.3.jar'
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.3.jar'
           gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
           gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.4.zip'
           gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'manifest.json'
