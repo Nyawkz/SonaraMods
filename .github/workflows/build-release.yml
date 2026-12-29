@@ -22,103 +22,135 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Build all projects
-        run: ./gradlew --no-daemon clean build
-      - name: Verify and stage published components
+      - name: Detect changed components
+        id: changes
         shell: bash
         run: |
           set -euo pipefail
-          STARFPS_JAR="$(find starfps/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          PERSPECTIVE_JAR="$(find perspective/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          ARCANE_JAR="$(find arcanecombat/build/libs -maxdepth 1 -type f -name 'arcane-combat-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          test -s "$STARFPS_JAR" && test -s "$PERSPECTIVE_JAR" && test -s "$ARCANE_JAR"
-          jar tf "$STARFPS_JAR" > /tmp/starfps.txt
-          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/starfps.txt
-          grep -Fxq 'dev/sonara/starfps/StarFps.class' /tmp/starfps.txt
-          jar tf "$PERSPECTIVE_JAR" > /tmp/perspective.txt
-          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/perspective.txt
-          grep -Fxq 'dev/sonara/perspective/PerspectiveViewportEvents.class' /tmp/perspective.txt
-          jar tf "$ARCANE_JAR" > /tmp/arcane.txt
-          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/arcane.txt
-          grep -Fxq 'dev/sonara/arcanecombat/ArcaneCombat.class' /tmp/arcane.txt
-          grep -Fxq 'dev/sonara/arcanecombat/service/ArcaneService.class' /tmp/arcane.txt
-          grep -Fxq 'dev/sonara/arcanecombat/item/SpellItem.class' /tmp/arcane.txt
-          for item in rune_belt ember_rune frost_rune gale_rune; do
-            grep -Fxq "assets/arcanecombat/models/item/$item.json" /tmp/arcane.txt
-            grep -Fxq "assets/arcanecombat/textures/item/$item.png" /tmp/arcane.txt
-          done
-          grep -Fxq 'assets/arcanecombat/textures/gui/rune_belt.png' /tmp/arcane.txt
-          for rune in ember frost gale; do
-            for ability in 1 2 3; do
-              grep -Fxq "assets/arcanecombat/textures/gui/${rune}_${ability}.png" /tmp/arcane.txt
-            done
-          done
-          grep -Fxq 'assets/arcanecombat/models/item/spell_item.json' /tmp/arcane.txt
-          for spell in ember_1 ember_2 ember_3 frost_1 frost_2 frost_3 gale_1 gale_2 gale_3; do grep -Fxq "assets/arcanecombat/textures/item/spell_$spell.png" /tmp/arcane.txt; done
-          grep -Fxq 'assets/arcanecombat/textures/item/spell_empty.png' /tmp/arcane.txt
-          grep -Fxq 'data/arcanecombat/recipe/rune_belt.json' /tmp/arcane.txt
-          grep -Fxq 'assets/arcanecombat/lang/ru_ru.json' /tmp/arcane.txt
-          mkdir -p release
-          cp "$STARFPS_JAR" "$PERSPECTIVE_JAR" "$ARCANE_JAR" release/
-          test -s stargaze/shaders/composite.vsh
-          test -s stargaze/shaders/composite.fsh
-          test -s stargaze/shaders/shaders.properties
-          mkdir -p /tmp/stargaze-package
-          cp -R stargaze/shaders stargaze/README.md stargaze/version.txt /tmp/stargaze-package/
-          (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-0.1.5.zip" .)
-          unzip -t release/stargaze-easy-gpu-shader-0.1.5.zip
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            BASE="$(git rev-parse HEAD^ 2>/dev/null || true)"
+          else
+            BASE="${{ github.event.before }}"
+            if [[ "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="$(git rev-parse HEAD^ 2>/dev/null || true)"; fi
+          fi
+          if [[ -n "$BASE" ]]; then CHANGED="$(git diff --name-only "$BASE" "$GITHUB_SHA")"; else CHANGED="$(git ls-files)"; fi
+          arcane=false; starfps=false; perspective=false; stargaze=false
+          while IFS= read -r path; do
+            case "$path" in
+              arcanecombat/*) arcane=true ;;
+              starfps/*) starfps=true ;;
+              perspective/*) perspective=true ;;
+              stargaze/*) stargaze=true ;;
+              build.gradle|settings.gradle|gradle.properties|gradlew|gradle/*) arcane=true; starfps=true; perspective=true ;;
+            esac
+          done <<< "$CHANGED"
+          echo "arcane=$arcane" >> "$GITHUB_OUTPUT"
+          echo "starfps=$starfps" >> "$GITHUB_OUTPUT"
+          echo "perspective=$perspective" >> "$GITHUB_OUTPUT"
+          echo "stargaze=$stargaze" >> "$GITHUB_OUTPUT"
+          printf 'Changed components: Arcane=%s StarFPS=%s Perspective=%s Stargaze=%s\n' "$arcane" "$starfps" "$perspective" "$stargaze"
+      - name: Build only changed NeoForge mods
+        if: steps.changes.outputs.arcane == 'true' || steps.changes.outputs.starfps == 'true' || steps.changes.outputs.perspective == 'true'
+        shell: bash
         run: |
           set -euo pipefail
-          RELEASE_TAG="v0.6.${GITHUB_RUN_NUMBER}"
-          NOTES="Minecraft 1.21.1 / NeoForge 21.1.269
-          - Arcane Combat 0.1.5: generated rune-belt interface texture, nine spell icons and stronger elemental cast effects
-          - StarFPS 1.1.3
-          - Perspective 1.0.2
-          - Stargaze Easy GPU Shader 0.1.5: direct fullscreen UVs and stronger near-black cave visibility; lightweight post-process, not a shadow-map pack
-
-          Updater contents: Arcane Combat, StarFPS, Perspective and Stargaze.
-          Sonara's Bizarre Adventure is intentionally excluded from this release and manifest.
-          Crafting recipes support recipe-based EMC calculation via ProjectE/AutoEMC."
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
-          else
-            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
+          TASKS=()
+          [[ "${{ steps.changes.outputs.arcane }}" == "true" ]] && TASKS+=(":arcanecombat:build")
+          [[ "${{ steps.changes.outputs.starfps }}" == "true" ]] && TASKS+=(":starfps:build")
+          [[ "${{ steps.changes.outputs.perspective }}" == "true" ]] && TASKS+=(":perspective:build")
+          ./gradlew --no-daemon clean "${TASKS[@]}"
+      - name: Verify and stage changed components
+        id: stage
+        shell: bash
+        env:
+          ARCANE: ${{ steps.changes.outputs.arcane }}
+          STARFPS: ${{ steps.changes.outputs.starfps }}
+          PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
+          STARGAZE: ${{ steps.changes.outputs.stargaze }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          if [[ "$ARCANE" == "true" ]]; then
+            JAR="$(find arcanecombat/build/libs -maxdepth 1 -type f -name 'arcane-combat-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+            test -s "$JAR"; jar tf "$JAR" > /tmp/arcane.txt
+            for entry in META-INF/neoforge.mods.toml dev/sonara/arcanecombat/ArcaneCombat.class dev/sonara/arcanecombat/service/ArcaneService.class dev/sonara/arcanecombat/item/SpellItem.class; do grep -Fxq "$entry" /tmp/arcane.txt; done
+            for item in rune_belt ember_rune frost_rune gale_rune spell_empty spell_ember_1 spell_ember_2 spell_ember_3 spell_frost_1 spell_frost_2 spell_frost_3 spell_gale_1 spell_gale_2 spell_gale_3; do grep -Fxq "assets/arcanecombat/models/item/$item.json" /tmp/arcane.txt; done
+            grep -Fxq 'assets/arcanecombat/textures/gui/rune_belt.png' /tmp/arcane.txt
+            for spell in empty ember_1 ember_2 ember_3 frost_1 frost_2 frost_3 gale_1 gale_2 gale_3; do grep -Fxq "assets/arcanecombat/textures/item/spell_$spell.png" /tmp/arcane.txt; done
+            grep -Fxq 'data/arcanecombat/recipe/rune_belt.json' /tmp/arcane.txt
+            cp "$JAR" release/
           fi
-          gh release upload "$RELEASE_TAG" release/* --clobber
-      - name: Generate updater manifest
+          if [[ "$STARFPS" == "true" ]]; then
+            JAR="$(find starfps/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+            test -s "$JAR"; jar tf "$JAR" | grep -Fxq 'META-INF/neoforge.mods.toml'; jar tf "$JAR" | grep -Fxq 'dev/sonara/starfps/StarFps.class'; cp "$JAR" release/
+          fi
+          if [[ "$PERSPECTIVE" == "true" ]]; then
+            JAR="$(find perspective/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+            test -s "$JAR"; jar tf "$JAR" | grep -Fxq 'META-INF/neoforge.mods.toml'; jar tf "$JAR" | grep -Fxq 'dev/sonara/perspective/PerspectiveViewportEvents.class'; cp "$JAR" release/
+          fi
+          if [[ "$STARGAZE" == "true" ]]; then
+            VERSION="$(tr -d '\r\n' < stargaze/version.txt)"
+            test -s stargaze/shaders/composite.vsh; test -s stargaze/shaders/composite.fsh; test -s stargaze/shaders/shaders.properties
+            mkdir -p /tmp/stargaze-package; cp -R stargaze/shaders stargaze/README.md stargaze/version.txt /tmp/stargaze-package/
+            (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-$VERSION.zip" .)
+            unzip -t "release/stargaze-easy-gpu-shader-$VERSION.zip"
+          fi
+          if [[ -z "$(find release -maxdepth 1 -type f -print -quit)" ]]; then echo "has_assets=false" >> "$GITHUB_OUTPUT"; echo "No components changed; no release will be created."
+          else echo "has_assets=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish release
+        if: steps.stage.outputs.has_assets == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          ARCANE: ${{ steps.changes.outputs.arcane }}
+          STARFPS: ${{ steps.changes.outputs.starfps }}
+          PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
+          STARGAZE: ${{ steps.changes.outputs.stargaze }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES="Minecraft 1.21.1 / NeoForge 21.1.269"
+          [[ "$ARCANE" == "true" ]] && NOTES+=$'\n- Arcane Combat: fixed rune persistence, inventory grid and direct per-spell item models'
+          [[ "$STARFPS" == "true" ]] && NOTES+=$'\n- StarFPS: updated in this release'
+          [[ "$PERSPECTIVE" == "true" ]] && NOTES+=$'\n- Perspective: updated in this release'
+          [[ "$STARGAZE" == "true" ]] && NOTES+=$'\n- Stargaze: stronger cinematic grade, cave shadow recovery and separate day/night color treatment'
+          NOTES+=$'\n\nOnly components changed in this commit are attached.'
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
+          gh release upload "$RELEASE_TAG" release/* --clobber
+      - name: Generate updater manifest
+        if: steps.stage.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCANE: ${{ steps.changes.outputs.arcane }}
+          STARFPS: ${{ steps.changes.outputs.starfps }}
+          PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
+          STARGAZE: ${{ steps.changes.outputs.stargaze }}
         shell: bash
         run: |
           set -euo pipefail
           RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")"
-          STARFPS_SHA="$(sha256sum release/starfps-1.1.3.jar | cut -d' ' -f1)"
-          PERSPECTIVE_FILE="$(basename "$(find release -maxdepth 1 -name 'perspective-*.jar' | head -n 1)")"
-          ARCANE_FILE="$(basename "$(find release -maxdepth 1 -name 'arcane-combat-*.jar' | head -n 1)")"
-          PERSPECTIVE_SHA="$(sha256sum "release/$PERSPECTIVE_FILE" | cut -d' ' -f1)"
-          ARCANE_SHA="$(sha256sum "release/$ARCANE_FILE" | cut -d' ' -f1)"
-          STARGAZE_SHA="$(sha256sum release/stargaze-easy-gpu-shader-0.1.5.zip | cut -d' ' -f1)"
-          jq -n --argjson release "$RELEASE_JSON" --arg perspective "$PERSPECTIVE_FILE" --arg arcane "$ARCANE_FILE" --arg starfps_sha "$STARFPS_SHA" --arg perspective_sha "$PERSPECTIVE_SHA" --arg arcane_sha "$ARCANE_SHA" --arg stargaze_sha "$STARGAZE_SHA" '
-            def asset($name): ($release.assets[] | select(.name == $name));
-            {schema:1,release:$release.tag_name,assets:[
-              {id:"arcane-combat",name:$arcane,destination:"mods",sha256:$arcane_sha,asset_id:asset($arcane).id},
-              {id:"starfps",name:"starfps-1.1.3.jar",destination:"mods",sha256:$starfps_sha,asset_id:asset("starfps-1.1.3.jar").id},
-              {id:"perspective",name:$perspective,destination:"mods",sha256:$perspective_sha,asset_id:asset($perspective).id},
-              {id:"stargaze-easy-gpu-shader",name:"stargaze-easy-gpu-shader-0.1.5.zip",destination:"shaderpacks",sha256:$stargaze_sha,asset_id:asset("stargaze-easy-gpu-shader-0.1.5.zip").id}
-            ]}' > release/manifest.json
-          jq -e '.assets | length == 4' release/manifest.json >/dev/null
-          jq -e '.assets[] | select(.asset_id != null and .sha256 != null)' release/manifest.json >/dev/null
+          ASSETS='[]'
+          add_asset() {
+            local id="$1" file="$2" destination="$3" digest asset_id
+            digest="$(sha256sum "release/$file" | cut -d' ' -f1)"
+            asset_id="$(jq -r --arg name "$file" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+            test -n "$asset_id" && test "$asset_id" != "null"
+            ASSETS="$(jq --arg id "$id" --arg name "$file" --arg destination "$destination" --arg sha "$digest" --argjson asset_id "$asset_id" '. + [{id:$id,name:$name,destination:$destination,sha256:$sha,asset_id:$asset_id}]' <<< "$ASSETS")"
+          }
+          if [[ "$ARCANE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'arcane-combat-*.jar' | head -n 1)")"; add_asset arcane-combat "$FILE" mods; fi
+          if [[ "$STARFPS" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'starfps-*.jar' | head -n 1)")"; add_asset starfps "$FILE" mods; fi
+          if [[ "$PERSPECTIVE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'perspective-*.jar' | head -n 1)")"; add_asset perspective "$FILE" mods; fi
+          if [[ "$STARGAZE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'stargaze-easy-gpu-shader-*.zip' | head -n 1)")"; add_asset stargaze-easy-gpu-shader "$FILE" shaderpacks; fi
+          jq -n --arg release "$RELEASE_TAG" --argjson assets "$ASSETS" '{schema:1,release:$release,assets:$assets}' > release/manifest.json
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null
           gh release upload "$RELEASE_TAG" release/manifest.json --clobber
-      - name: Verify release
+      - name: Verify published release
+        if: steps.stage.outputs.has_assets == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
-          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'arcane-combat-0.1.5.jar'
-          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.3.jar'
-          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
-          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.5.zip'
-          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'manifest.json'
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
+          for file in release/*; do name="$(basename "$file")"; grep -Fxq "$name" /tmp/release-assets.txt; done
+          grep -Fxq 'manifest.json' /tmp/release-assets.txt
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null

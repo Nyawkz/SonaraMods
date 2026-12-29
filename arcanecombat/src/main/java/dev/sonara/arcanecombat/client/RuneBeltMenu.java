@@ -1,12 +1,9 @@
 package dev.sonara.arcanecombat.client;
 
-import dev.sonara.arcanecombat.ArcaneCombat;
 import dev.sonara.arcanecombat.registry.ArcaneItems;
 import dev.sonara.arcanecombat.registry.ArcaneMenus;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +16,7 @@ public final class RuneBeltMenu extends AbstractContainerMenu {
     private static final String ROOT = "arcanecombat";
     private final Player owner;
     private final SimpleContainer runeSlots;
+    private boolean loading = true;
 
     // Client constructor used by the registered MenuType.
     public RuneBeltMenu(int id, Inventory playerInventory) {
@@ -32,14 +30,14 @@ public final class RuneBeltMenu extends AbstractContainerMenu {
         this.runeSlots = new SimpleContainer(3) {
             @Override public void setChanged() {
                 super.setChanged();
-                if (RuneBeltMenu.this.owner instanceof ServerPlayer serverPlayer) save(serverPlayer);
+                if (!RuneBeltMenu.this.loading && RuneBeltMenu.this.owner instanceof ServerPlayer serverPlayer) save(serverPlayer);
             }
         };
 
         if (owner instanceof ServerPlayer serverPlayer) load(serverPlayer);
+        this.loading = false;
 
         for (int i = 0; i < 3; i++) {
-            final int slotIndex = i;
             addSlot(new Slot(runeSlots, i, 62 + i * 18, 18) {
                 @Override public boolean mayPlace(ItemStack stack) {
                     return stack.is(ArcaneItems.EMBER_RUNE.get())
@@ -82,8 +80,10 @@ public final class RuneBeltMenu extends AbstractContainerMenu {
                 root.putString("rune" + i, "");
             } else {
                 root.put(key, stack.save(player.registryAccess()));
-                ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-                root.putString("rune" + i, id.getPath());
+                String runeId = stack.is(ArcaneItems.EMBER_RUNE.get()) ? "ember"
+                    : stack.is(ArcaneItems.FROST_RUNE.get()) ? "frost"
+                    : stack.is(ArcaneItems.GALE_RUNE.get()) ? "gale" : "";
+                root.putString("rune" + i, runeId);
             }
         }
         player.getPersistentData().put(ROOT, root);

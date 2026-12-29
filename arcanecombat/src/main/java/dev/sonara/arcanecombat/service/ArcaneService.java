@@ -1,7 +1,6 @@
 package dev.sonara.arcanecombat.service;
 import dev.sonara.arcanecombat.network.AbilityStatePayload;
 import dev.sonara.arcanecombat.registry.ArcaneItems;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +19,6 @@ import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -45,10 +43,8 @@ public final class ArcaneService {
  private static void applySpellHotbar(ServerPlayer p,CompoundTag t){
   for(int slot=0;slot<9;slot++){
    String rune=t.getString("rune"+(slot/3));int ability=slot%3+1;
-   int model=switch(rune){case "ember"->ability;case "frost"->ability+3;case "gale"->ability+6;default->0;};
    String id=rune.isBlank()?"empty":rune+"_"+ability;
-   ItemStack stack=new ItemStack(ArcaneItems.SPELL_ITEM.get());
-   stack.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(model));
+   ItemStack stack=new ItemStack(ArcaneItems.spellItem(rune,ability));
    stack.set(DataComponents.CUSTOM_NAME,Component.translatable("spell.arcanecombat."+id));
    p.getInventory().setItem(slot,stack);
   }

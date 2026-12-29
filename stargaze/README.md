@@ -1,24 +1,25 @@
 # Stargaze Easy GPU Shader
 
-Lightweight post-processing shaderpack for Minecraft 1.21.1, designed for Iris/Oculus and low-overhead rendering.
+Lightweight, low-overhead post-processing shaderpack for Minecraft 1.21.1 (Iris/Oculus).
 
-## Release 0.1.5
+## Release 0.1.6
 
-- The composite vertex shader now uses fullscreen UVs directly.
-- Deep-shadow recovery now raises near-black tones with a soft threshold, making cave detail more visible without applying a global brightness increase.
-- The composite pass contains no hard depth cutoff at the horizon.
+- A visible cinematic grade: deeper contrast, stronger color separation, warm highlights and cool shadows.
+- Stronger cave-detail recovery without lifting the whole frame into gray.
+- Distinct day/night tint, rain desaturation and a soft highlight shoulder.
+- Fullscreen texture coordinates remain direct.
 
-**Lighting limitation:** Stargaze remains a lightweight single-pass shader. Cave visibility is post-process tonal recovery; it does not create real directional block shadows or shadow maps.
+**Lighting limitation:** this is still a single composite pass. It changes the image after rendering and cannot cast real directional block shadows or create shadow maps. The shadow controls tune screen-space tonal depth and cave visibility, not physical lighting.
 
 ## Controls
-- Color: saturation, contrast.
-- Atmosphere: warmth, vignette, rain tone, night tint.
-- Lighting: shadow lift / deep-shadow visibility.
+- Color: saturation, contrast, exposure.
+- Atmosphere: warmth, vignette, rain tone, night tint, highlight glow.
+- Lighting: cave shadow lift and shadow depth.
 
 ## Profiles
-- Potato: subtle dark-detail recovery.
-- Balanced: clearer dark detail.
-- Enhanced: strongest dark-detail recovery.
+- Potato: lower-cost, restrained grade.
+- Balanced: clear cinematic color separation.
+- Enhanced: strongest contrast and color treatment.
 
 ## Install
-Put `stargaze-easy-gpu-shader-0.1.5.zip` into `.minecraft/shaderpacks/`, then select Stargaze in Iris/Oculus.
+Put `stargaze-easy-gpu-shader-0.1.6.zip` into `.minecraft/shaderpacks/`, then select Stargaze in Iris/Oculus.
