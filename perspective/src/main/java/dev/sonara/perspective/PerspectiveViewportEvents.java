@@ -17,18 +17,15 @@ import java.util.UUID;
 @EventBusSubscriber(modid=PerspectiveMod.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
 public final class PerspectiveViewportEvents {
     private static final Method CAMERA_POSITION_SETTER=findCameraPositionSetter();
-    private static Vec3 smoothedPosition;
-    private static UUID trackedEntity;
-    private static String trackedPreset;
     private PerspectiveViewportEvents(){}
     private static Method findCameraPositionSetter(){
-        for(Method method:Camera.class.getDeclaredMethods()){
-            Class<?>[] p=method.getParameterTypes();
-            if(method.getReturnType()==void.class&&p.length==3&&p[0]==double.class&&p[1]==double.class&&p[2]==double.class){
-                try{method.setAccessible(true);return method;}catch(RuntimeException ignored){return null;}
-            }
+        try {
+            Method method=Camera.class.getDeclaredMethod("setPosition",double.class,double.class,double.class);
+            method.setAccessible(true);
+            return method;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return null;
         }
-        return null;
     }
     private static void setCameraPosition(Camera camera,Vec3 position){
         if(CAMERA_POSITION_SETTER==null)return;
@@ -57,16 +54,8 @@ public final class PerspectiveViewportEvents {
             desired=hit.getLocation().subtract(direction.scale(0.35));
         }
 
-        UUID entityId=entity.getUUID();
-        if(smoothedPosition==null||!entityId.equals(trackedEntity)||!preset.id.equals(trackedPreset)
-                ||smoothedPosition.distanceToSqr(desired)>144.0){
-            smoothedPosition=desired;
-            trackedEntity=entityId;
-            trackedPreset=preset.id;
-        }else{
-            smoothedPosition=smoothedPosition.lerp(desired,0.38);
-        }
-        Vec3 cameraPosition=smoothedPosition;
+        // Direct interpolation avoids frame-rate-dependent camera lag and jitter.
+        Vec3 cameraPosition=desired;
         setCameraPosition(camera,cameraPosition);
 
         float yaw,pitch;

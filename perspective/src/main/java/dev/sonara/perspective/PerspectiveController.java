@@ -33,7 +33,7 @@ public final class PerspectiveController {
         add(new Preset("first_person","Первое лицо",true,false,false,true,false,0,0,0,0,0,70));
         add(new Preset("third_person","Третье лицо",true,false,false,false,false,0,0,0,0,0,70));
         add(new Preset("front_view","Вид спереди",true,false,false,false,true,0,0,0,0,0,70));
-        add(new Preset("dungeons_view","Изометрия (Dungeons)",true,true,true,false,false,9,9,-9,0,0,70));
+        add(new Preset("dungeons_view","Изометрия (Dungeons)",true,true,true,false,false,10,13,-10,0,0,70));
         add(new Preset("side_view","Вид сбоку",true,true,true,false,false,7,2,0,0,0,70));
         add(new Preset("low_angle","Низкий ракурс",true,true,true,false,false,0,1.5,-6,0,0,70));
         try{

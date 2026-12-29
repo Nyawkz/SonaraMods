@@ -13,8 +13,9 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid=PerspectiveMod.MOD_ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 final class PerspectiveKeybindRegistration {
     static final KeyMapping NEXT_CAMERA=new KeyMapping("key.perspective.cycle",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F5,"key.categories.perspective");
+    static final KeyMapping OPEN_SETTINGS=new KeyMapping("key.perspective.open_settings",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F6,"key.categories.perspective");
     private PerspectiveKeybindRegistration(){}
-    @SubscribeEvent static void register(RegisterKeyMappingsEvent event){event.register(NEXT_CAMERA);}
+    @SubscribeEvent static void register(RegisterKeyMappingsEvent event){event.register(NEXT_CAMERA);event.register(OPEN_SETTINGS);}
 }
 
 @EventBusSubscriber(modid=PerspectiveMod.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
@@ -27,6 +28,9 @@ final class PerspectiveClientTick {
             mc.options.keyTogglePerspective.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F24));
             KeyMapping.resetMapping();
             vanillaKeyRemapped=true;
+        }
+        while(PerspectiveKeybindRegistration.OPEN_SETTINGS.consumeClick()){
+            if(mc.player!=null&&mc.screen==null)mc.setScreen(new PerspectiveScreen(null));
         }
         while(PerspectiveKeybindRegistration.NEXT_CAMERA.consumeClick()){
             if(mc.screen==null&&mc.player!=null)PerspectiveController.next();
