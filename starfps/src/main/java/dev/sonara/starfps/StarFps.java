@@ -8,6 +8,10 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.network.chat.Component;
@@ -34,7 +38,23 @@ public final class StarFps {
 @EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
 final class StarFpsClientEvents {
     private StarFpsClientEvents() {}
-    @SubscribeEvent static void tick(ClientTickEvent.Post event) { StarFpsOptimizer.tick(); }
+    @SubscribeEvent static void tick(ClientTickEvent.Post event) {
+        StarFpsOptimizer.tick();
+        Minecraft mc = Minecraft.getInstance();
+        while (StarFpsKeybinds.OPEN_SETTINGS.consumeClick()) {
+            if (mc.player != null && mc.screen == null) {
+                StarFpsProfiles.load();
+                mc.setScreen(new StarFpsScreen(null));
+            }
+        }
+    }
+}
+
+@EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
+final class StarFpsKeybinds {
+    static final KeyMapping OPEN_SETTINGS = new KeyMapping("key.starfps.open_settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, "key.categories.starfps");
+    private StarFpsKeybinds() {}
+    @SubscribeEvent static void register(RegisterKeyMappingsEvent event) { event.register(OPEN_SETTINGS); }
 }
 
 @EventBusSubscriber(modid=StarFps.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
