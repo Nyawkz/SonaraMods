@@ -61,33 +61,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.5.1 >/dev/null 2>&1; then
-            gh release upload v0.5.1 release/* --clobber
-            gh release edit v0.5.1 --title "SonaraMods v0.5.1" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
+          gh release upload v0.5.1 release/* --clobber
+          gh release edit v0.5.1 --title "SonaraMods v0.5.1" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
           - Sonara's Bizarre Adventure 0.1.5
           - StarFPS 1.1.2
           - Perspective 1.0.2
           - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
 
           Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
-          StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
-          Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
-          Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
-          SBA now renders summoned stands without relying on a client-side visibility cache.
+          This release contains the existing collection build; it does not include Arcane Combat.
           AutoEMC was not changed and is not included."
-          else
-            gh release create v0.5.1 release/* --title "SonaraMods v0.5.1" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
-          - Sonara's Bizarre Adventure 0.1.5
-          - StarFPS 1.1.2
-          - Perspective 1.0.2
-          - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
-
-          Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
-          StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
-          Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
-          Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
-          AutoEMC was not changed and is not included."
-          fi
       - name: Generate and upload updater manifest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,10 +88,10 @@ jobs:
             --arg starfps "$SHA_STARFPS" \
             --arg perspective "$SHA_PERSPECTIVE" \
             --arg stargaze "$SHA_STARGAZE" '
-            def asset($name): (.assets[] | select(.name == $name));
+            def asset($name): ($release.assets[] | select(.name == $name));
             {
               schema: 1,
-              release: .tag_name,
+              release: $release.tag_name,
               assets: [
                 {id:"sonaras-bizarre-adventure", name:"sonaras-bizarre-adventure-0.1.5.jar", destination:"mods", sha256:$sba, asset_id:(asset("sonaras-bizarre-adventure-0.1.5.jar").id)},
                 {id:"starfps", name:"starfps-1.1.2.jar", destination:"mods", sha256:$starfps, asset_id:(asset("starfps-1.1.2.jar").id)},
@@ -117,6 +100,7 @@ jobs:
               ]
             }' > release/manifest.json
           jq -e '.assets | length == 4' release/manifest.json >/dev/null
+          jq -e '.assets[] | select(.asset_id != null and .sha256 != null)' release/manifest.json >/dev/null
           gh release upload v0.5.1 release/manifest.json --clobber
       - name: Verify published release
         env:
