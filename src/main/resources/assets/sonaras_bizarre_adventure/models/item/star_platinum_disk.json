@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sonaras_bizarre_adventure:item/star_platinum_disk"
+  }
+}
