@@ -73,12 +73,12 @@ final class StarFpsProfiles {
     static final class Profile {
         String id,name;
         int renderDistance,entityDistance,particles,biomeBlend,mipmaps,targetFps;
-        boolean adaptive,clouds,shadows,disabled;
-        Profile(String id,String name,int rd,int ed,int particles,int blend,int mip,int fps,boolean adaptive,boolean clouds,boolean shadows,boolean disabled) {
+        boolean adaptive,clouds,shadows,ambientOcclusion,disabled;
+        Profile(String id,String name,int rd,int ed,int particles,int blend,int mip,int fps,boolean adaptive,boolean clouds,boolean shadows,boolean ambientOcclusion,boolean disabled) {
             this.id=id;this.name=name;renderDistance=rd;entityDistance=ed;this.particles=particles;biomeBlend=blend;mipmaps=mip;targetFps=fps;
-            this.adaptive=adaptive;this.clouds=clouds;this.shadows=shadows;this.disabled=disabled;
+            this.adaptive=adaptive;this.clouds=clouds;this.shadows=shadows;this.ambientOcclusion=ambientOcclusion;this.disabled=disabled;
         }
-        Profile copy(String id,String name) { return new Profile(id,name,renderDistance,entityDistance,particles,biomeBlend,mipmaps,targetFps,adaptive,clouds,shadows,false); }
+        Profile copy(String id,String name) { return new Profile(id,name,renderDistance,entityDistance,particles,biomeBlend,mipmaps,targetFps,adaptive,clouds,shadows,ambientOcclusion,false); }
     }
     private static final Map<String,Profile> ALL=new LinkedHashMap<>();
     private static String selected="performance";
@@ -88,10 +88,10 @@ final class StarFpsProfiles {
     static synchronized void load() {
         if(loaded)return;
         ALL.clear();
-        ALL.put("performance",new Profile("performance","Performance",10,80,2,1,1,100,true,false,false,false));
-        ALL.put("low",new Profile("low","Low",7,65,2,1,1,75,true,false,false,false));
-        ALL.put("potato",new Profile("potato","Potato",5,50,2,0,0,30,true,false,false,false));
-        ALL.put("disabled",new Profile("disabled","Disabled",12,100,0,2,2,60,false,true,true,true));
+        ALL.put("performance",new Profile("performance","Performance",10,80,2,1,1,100,true,false,false,true,false));
+        ALL.put("low",new Profile("low","Low",7,65,2,1,1,75,true,false,false,true,false));
+        ALL.put("potato",new Profile("potato","Potato",5,50,2,0,0,30,true,false,false,true,false));
+        ALL.put("disabled",new Profile("disabled","Disabled",12,100,0,2,2,60,false,true,true,true,true));
         try {
             Files.createDirectories(customDir());
             try(var stream=Files.list(customDir())) { stream.filter(p->p.toString().endsWith(".properties")).forEach(StarFpsProfiles::read); }
@@ -109,7 +109,7 @@ final class StarFpsProfiles {
             p.load(in);String id=path.getFileName().toString().replaceFirst("\\.properties$","");
             ALL.put(id,new Profile(id,p.getProperty("name",id),num(p,"renderDistance",8),num(p,"entityDistance",75),num(p,"particles",1),
                 num(p,"biomeBlend",1),num(p,"mipmaps",1),num(p,"targetFps",45),Boolean.parseBoolean(p.getProperty("adaptive","true")),
-                Boolean.parseBoolean(p.getProperty("clouds","false")),Boolean.parseBoolean(p.getProperty("shadows","false")),false));
+                Boolean.parseBoolean(p.getProperty("clouds","false")),Boolean.parseBoolean(p.getProperty("shadows","false")),Boolean.parseBoolean(p.getProperty("ambientOcclusion","true")),false));
         } catch(IOException ignored) {}
     }
     static synchronized Profile current(){load();return ALL.get(selected);}
@@ -127,7 +127,7 @@ final class StarFpsProfiles {
         props.setProperty("renderDistance",""+p.renderDistance);props.setProperty("entityDistance",""+p.entityDistance);
         props.setProperty("particles",""+p.particles);props.setProperty("biomeBlend",""+p.biomeBlend);
         props.setProperty("mipmaps",""+p.mipmaps);props.setProperty("targetFps",""+p.targetFps);
-        props.setProperty("adaptive",""+p.adaptive);props.setProperty("clouds",""+p.clouds);props.setProperty("shadows",""+p.shadows);
+        props.setProperty("adaptive",""+p.adaptive);props.setProperty("clouds",""+p.clouds);props.setProperty("shadows",""+p.shadows);props.setProperty("ambientOcclusion",""+p.ambientOcclusion);
         try{Files.createDirectories(customDir());try(OutputStream out=Files.newOutputStream(customDir().resolve(id+".properties"))){props.store(out,"StarFPS custom profile");}}catch(IOException ignored){}
         select(id);
     }
@@ -168,7 +168,7 @@ final class StarFpsOptimizer {
         o.cloudStatus().set(p.clouds?CloudStatus.FANCY:CloudStatus.OFF);
         o.biomeBlendRadius().set(Math.max(0,Math.min(7,p.biomeBlend)));
         o.mipmapLevels().set(Math.max(0,Math.min(4,p.mipmaps)));
-        o.entityShadows().set(p.shadows);o.ambientOcclusion().set(false);
+        o.entityShadows().set(p.shadows);o.ambientOcclusion().set(p.ambientOcclusion);
     }
     private static Snapshot capture(Options o){return new Snapshot(o.renderDistance().get(),o.entityDistanceScaling().get(),o.particles().get(),o.cloudStatus().get(),o.biomeBlendRadius().get(),o.mipmapLevels().get(),o.entityShadows().get(),o.ambientOcclusion().get());}
     private static void restore(Options o) {
@@ -232,6 +232,7 @@ final class StarFpsScreen extends Screen {
         addRenderableWidget(adaptiveButton);
         addRenderableWidget(toggle(r,219,"Облака",profile.clouds,v->profile.clouds=v));
         addRenderableWidget(toggle(r,248,"Тени сущностей",profile.shadows,v->profile.shadows=v));
+        addRenderableWidget(toggle(r,277,"Мягкое освещение",profile.ambientOcclusion,v->profile.ambientOcclusion=v));
         name=new EditBox(font,l,306,250,22,Component.literal("Имя профиля"));name.setMaxLength(32);name.setHint(Component.literal("Название нового профиля"));addRenderableWidget(name);
         addRenderableWidget(Button.builder(Component.literal("Сохранить свой профиль"),b->{if(!name.getValue().isBlank()){StarFpsProfiles.save(name.getValue(),profile);minecraft.setScreen(new StarFpsScreen(parent));}}).bounds(l+258,306,175,22).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose()).bounds(c-50,height-34,100,22).build());
