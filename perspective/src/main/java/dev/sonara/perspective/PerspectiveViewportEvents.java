@@ -11,10 +11,26 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import java.lang.reflect.Method;
 
 @EventBusSubscriber(modid=PerspectiveMod.MOD_ID,bus=EventBusSubscriber.Bus.GAME,value=Dist.CLIENT)
 public final class PerspectiveViewportEvents {
+    private static final Method CAMERA_POSITION_SETTER=findCameraPositionSetter();
     private PerspectiveViewportEvents(){}
+    private static Method findCameraPositionSetter(){
+        for(Method method:Camera.class.getDeclaredMethods()){
+            Class<?>[] p=method.getParameterTypes();
+            if(method.getReturnType()==void.class&&p.length==3&&p[0]==double.class&&p[1]==double.class&&p[2]==double.class){
+                try{method.setAccessible(true);return method;}catch(RuntimeException ignored){return null;}
+            }
+        }
+        return null;
+    }
+    private static void setCameraPosition(Camera camera,Vec3 position){
+        if(CAMERA_POSITION_SETTER==null)return;
+        try{CAMERA_POSITION_SETTER.invoke(camera,position.x,position.y,position.z);}
+        catch(ReflectiveOperationException ignored){}
+    }
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event){
         Preset preset=PerspectiveController.current();
@@ -32,7 +48,7 @@ public final class PerspectiveViewportEvents {
             Vec3 direction=desired.subtract(anchor).normalize();
             desired=hit.getLocation().subtract(direction.scale(0.25));
         }
-        camera.setPosition(desired.x,desired.y,desired.z);
+        setCameraPosition(camera,desired);
         float yaw,pitch;
         if(preset.lookAtPlayer){
             Vec3 target=entity.position().add(0,entity.getBbHeight()*0.5,0);
