@@ -1,21 +1,24 @@
 # Stargaze Easy GPU Shader
 
-Lightweight shaderpack for Minecraft 1.21.1.
+Lightweight post-processing shaderpack for Minecraft 1.21.1, designed for Iris/Oculus and low-overhead rendering.
 
-## Release 0.1.3
-The depth-buffer sky mask has been removed. The previous horizon split came from classifying sky pixels using a hard depth threshold; the composite pass now grades the whole frame without a sky/geometry boundary.
+## Release 0.1.5
 
-A new **Shadow Lift** setting recovers detail in very dark pixels, including caves. This is post-process tonal recovery, not a dynamic light source and not a shadow map. Stargaze still uses one fullscreen composite pass and does not yet produce real directional cast shadows on blocks. Enhanced changes image grading only.
+- The composite vertex shader now uses fullscreen UVs directly.
+- Deep-shadow recovery now raises near-black tones with a soft threshold, making cave detail more visible without applying a global brightness increase.
+- The composite pass contains no hard depth cutoff at the horizon.
+
+**Lighting limitation:** Stargaze remains a lightweight single-pass shader. Cave visibility is post-process tonal recovery; it does not create real directional block shadows or shadow maps.
 
 ## Controls
 - Color: saturation, contrast.
 - Atmosphere: warmth, vignette, rain tone, night tint.
-- Lighting: shadow lift.
+- Lighting: shadow lift / deep-shadow visibility.
 
 ## Profiles
-- Potato: minimal processing.
-- Balanced: moderate grading and shadow lift.
-- Enhanced: stronger grading and shadow lift, same single-pass cost.
+- Potato: subtle dark-detail recovery.
+- Balanced: clearer dark detail.
+- Enhanced: strongest dark-detail recovery.
 
 ## Install
-Put `stargaze-easy-gpu-shader-0.1.3.zip` into `.minecraft/shaderpacks/`, then select Stargaze in Iris/Oculus.
+Put `stargaze-easy-gpu-shader-0.1.5.zip` into `.minecraft/shaderpacks/`, then select Stargaze in Iris/Oculus.

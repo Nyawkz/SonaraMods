@@ -47,6 +47,7 @@ jobs:
             grep -Fxq "assets/arcanecombat/models/item/$item.json" /tmp/arcane.txt
             grep -Fxq "assets/arcanecombat/textures/item/$item.png" /tmp/arcane.txt
           done
+          grep -Fxq 'assets/arcanecombat/textures/gui/rune_belt.png' /tmp/arcane.txt
           for rune in ember frost gale; do
             for ability in 1 2 3; do
               grep -Fxq "assets/arcanecombat/textures/gui/${rune}_${ability}.png" /tmp/arcane.txt
@@ -64,8 +65,8 @@ jobs:
           test -s stargaze/shaders/shaders.properties
           mkdir -p /tmp/stargaze-package
           cp -R stargaze/shaders stargaze/README.md stargaze/version.txt /tmp/stargaze-package/
-          (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-0.1.4.zip" .)
-          unzip -t release/stargaze-easy-gpu-shader-0.1.4.zip
+          (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-0.1.5.zip" .)
+          unzip -t release/stargaze-easy-gpu-shader-0.1.5.zip
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,10 +74,10 @@ jobs:
           set -euo pipefail
           RELEASE_TAG="v0.6.${GITHUB_RUN_NUMBER}"
           NOTES="Minecraft 1.21.1 / NeoForge 21.1.269
-          - Arcane Combat 0.1.4: nine custom spell_item hotbar stacks, per-spell names and pixel-art models, saved/restored hotbar, projectile and elemental particle effects
+          - Arcane Combat 0.1.5: generated rune-belt interface texture, nine spell icons and stronger elemental cast effects
           - StarFPS 1.1.3
           - Perspective 1.0.2
-          - Stargaze Easy GPU Shader 0.1.4: removes depth-mask horizon seam and adds adjustable shadow lift (shaderpack ZIP)
+          - Stargaze Easy GPU Shader 0.1.5: direct fullscreen UVs and stronger near-black cave visibility; lightweight post-process, not a shadow-map pack
 
           Updater contents: Arcane Combat, StarFPS, Perspective and Stargaze.
           Sonara's Bizarre Adventure is intentionally excluded from this release and manifest.
@@ -99,14 +100,14 @@ jobs:
           ARCANE_FILE="$(basename "$(find release -maxdepth 1 -name 'arcane-combat-*.jar' | head -n 1)")"
           PERSPECTIVE_SHA="$(sha256sum "release/$PERSPECTIVE_FILE" | cut -d' ' -f1)"
           ARCANE_SHA="$(sha256sum "release/$ARCANE_FILE" | cut -d' ' -f1)"
-          STARGAZE_SHA="$(sha256sum release/stargaze-easy-gpu-shader-0.1.4.zip | cut -d' ' -f1)"
+          STARGAZE_SHA="$(sha256sum release/stargaze-easy-gpu-shader-0.1.5.zip | cut -d' ' -f1)"
           jq -n --argjson release "$RELEASE_JSON" --arg perspective "$PERSPECTIVE_FILE" --arg arcane "$ARCANE_FILE" --arg starfps_sha "$STARFPS_SHA" --arg perspective_sha "$PERSPECTIVE_SHA" --arg arcane_sha "$ARCANE_SHA" --arg stargaze_sha "$STARGAZE_SHA" '
             def asset($name): ($release.assets[] | select(.name == $name));
             {schema:1,release:$release.tag_name,assets:[
               {id:"arcane-combat",name:$arcane,destination:"mods",sha256:$arcane_sha,asset_id:asset($arcane).id},
               {id:"starfps",name:"starfps-1.1.3.jar",destination:"mods",sha256:$starfps_sha,asset_id:asset("starfps-1.1.3.jar").id},
               {id:"perspective",name:$perspective,destination:"mods",sha256:$perspective_sha,asset_id:asset($perspective).id},
-              {id:"stargaze-easy-gpu-shader",name:"stargaze-easy-gpu-shader-0.1.4.zip",destination:"shaderpacks",sha256:$stargaze_sha,asset_id:asset("stargaze-easy-gpu-shader-0.1.4.zip").id}
+              {id:"stargaze-easy-gpu-shader",name:"stargaze-easy-gpu-shader-0.1.5.zip",destination:"shaderpacks",sha256:$stargaze_sha,asset_id:asset("stargaze-easy-gpu-shader-0.1.5.zip").id}
             ]}' > release/manifest.json
           jq -e '.assets | length == 4' release/manifest.json >/dev/null
           jq -e '.assets[] | select(.asset_id != null and .sha256 != null)' release/manifest.json >/dev/null
@@ -116,8 +117,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'arcane-combat-0.1.4.jar'
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'arcane-combat-0.1.5.jar'
           gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.3.jar'
           gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
-          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.4.zip'
+          gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.5.zip'
           gh release view $RELEASE_TAG --json assets --jq '.assets[].name' | grep -Fx 'manifest.json'

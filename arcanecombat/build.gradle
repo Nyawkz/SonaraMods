@@ -114,3 +114,47 @@ tasks.named('generateArcaneTextures').configure {
   ['ember','frost','gale'].each{r->(1..3).each{a->new File(modelDir,'spell_'+r+'_'+a+'.json').text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([parent:"minecraft:item/generated",textures:[layer0:"arcanecombat:item/spell_"+r+"_"+a]]))}}
  }
 }
+
+
+tasks.register('generateRuneBeltBackground') {
+    def output = new File(generatedResources.get().asFile, 'assets/arcanecombat/textures/gui/rune_belt.png')
+    outputs.file(output)
+    doLast {
+        output.parentFile.mkdirs()
+        def image = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def g = image.createGraphics()
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+        g.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(31, 45, 63), 0, 132, new java.awt.Color(8, 14, 24)))
+        g.fillRect(0, 0, 176, 132)
+        g.setColor(new java.awt.Color(5, 9, 17, 225)); g.fillRect(5, 5, 166, 122)
+        g.setColor(new java.awt.Color(119, 80, 43)); g.drawRect(1, 1, 173, 129)
+        g.setColor(new java.awt.Color(225, 180, 103)); g.drawRect(3, 3, 169, 125)
+        g.setColor(new java.awt.Color(67, 47, 33)); g.drawRect(5, 5, 165, 121)
+        g.setPaint(new java.awt.GradientPaint(8, 7, new java.awt.Color(67, 52, 39), 8, 35, new java.awt.Color(20, 25, 34)))
+        g.fillRect(8, 7, 160, 28)
+        g.setColor(new java.awt.Color(205, 157, 83)); g.drawLine(9, 35, 167, 35)
+        g.setColor(new java.awt.Color(107, 78, 47)); g.drawLine(9, 37, 167, 37)
+        for (int i = 0; i < 3; i++) {
+            int x = 60 + i * 18
+            g.setColor(new java.awt.Color(4, 8, 14)); g.fillRect(x - 2, 15, 20, 20)
+            g.setColor(new java.awt.Color(94, 65, 38)); g.drawRect(x - 2, 15, 19, 19)
+            g.setColor(new java.awt.Color(215, 171, 96)); g.drawRect(x - 1, 16, 17, 17)
+            g.setColor(new java.awt.Color(22, 32, 45)); g.fillRect(x, 17, 15, 15)
+            g.setColor(new java.awt.Color(68, 87, 103)); g.drawLine(x + 2, 18, x + 13, 18)
+            g.setColor(new java.awt.Color(129, 100, 64)); g.fillRect(x + 1, 31, 13, 1)
+        }
+        g.setColor(new java.awt.Color(137, 97, 54)); g.drawLine(8, 43, 168, 43)
+        g.setColor(new java.awt.Color(37, 49, 64)); g.drawLine(8, 44, 168, 44)
+        g.setPaint(new java.awt.GradientPaint(8, 47, new java.awt.Color(22, 33, 48, 180), 8, 126, new java.awt.Color(7, 12, 21, 220)))
+        g.fillRect(7, 46, 162, 77)
+        g.setColor(new java.awt.Color(237, 193, 117))
+        [[8,8],[165,8],[8,121],[165,121]].each { p -> g.fillRect(p[0], p[1], 3, 3) }
+        g.setColor(new java.awt.Color(132, 95, 55)); g.drawOval(83, 7, 10, 10)
+        g.setColor(new java.awt.Color(245, 205, 133)); g.drawLine(88, 8, 88, 16); g.drawLine(84, 12, 92, 12)
+        g.setColor(new java.awt.Color(83, 65, 47))
+        for (int x = 12; x < 165; x += 8) { g.fillRect(x, 129, 2, 1) }
+        g.dispose()
+        javax.imageio.ImageIO.write(image, 'png', output)
+    }
+}
+tasks.named('processResources').configure { dependsOn tasks.named('generateRuneBeltBackground') }
