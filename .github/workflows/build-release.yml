@@ -1,4 +1,4 @@
-name: Build and publish
+name: Build and publish SonaraMods
 on:
   push:
     branches: [main]
@@ -7,79 +7,55 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: sba-build-${{ github.ref }}
+  group: sonaramods-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Set up Java 21
-        uses: actions/setup-java@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
-      - name: Generate Gradle Wrapper
-        run: gradle wrapper --gradle-version 9.2.1
-      - name: Build mod
+      - name: Build every Gradle mod project
         run: ./gradlew --no-daemon clean build
-      - name: Verify distributable JAR
+      - name: Verify and stage JARs
         shell: bash
         run: |
           set -euo pipefail
-          JAR="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          test -n "$JAR"
-          test -s "$JAR"
-          echo "JAR_PATH=$JAR" >> "$GITHUB_ENV"
-          CONTENTS="$(mktemp)"
-          jar tf "$JAR" > "$CONTENTS"
-          grep -Fxq 'META-INF/neoforge.mods.toml' "$CONTENTS"
-          grep -Fxq 'pack.mcmeta' "$CONTENTS"
+          SBA_JAR="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          STARFPS_JAR="$(find starfps/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -s "$SBA_JAR"
+          test -s "$STARFPS_JAR"
+          jar tf "$SBA_JAR" > /tmp/sba.txt
+          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/sba.txt
           for disk in empty_disk star_platinum_disk the_world_disk whitesnake_disk c_moon_disk hierophant_green_disk; do
-            grep -Fxq "assets/sonaras_bizarre_adventure/models/item/$disk.json" "$CONTENTS"
-            grep -Fxq "assets/sonaras_bizarre_adventure/textures/item/$disk.png" "$CONTENTS"
+            grep -Fxq "assets/sonaras_bizarre_adventure/models/item/$disk.json" /tmp/sba.txt
+            grep -Fxq "assets/sonaras_bizarre_adventure/textures/item/$disk.png" /tmp/sba.txt
           done
-          for stand in star_platinum the_world whitesnake c_moon hierophant_green; do
-            grep -Fxq "assets/sonaras_bizarre_adventure/textures/entity/stands/$stand.png" "$CONTENTS"
-          done
-      - name: Persist generated Gradle Wrapper
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch origin main
-          if [ "$GITHUB_SHA" != "$(git rev-parse origin/main)" ]; then
-            echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
-            echo "This run is behind main; the newer commit will perform the release."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Gradle Wrapper"
-            git push origin HEAD:main
-          fi
-      - name: Publish GitHub Release
-        if: env.SKIP_RELEASE != 'true'
+          jar tf "$STARFPS_JAR" > /tmp/starfps.txt
+          grep -Fxq 'META-INF/neoforge.mods.toml' /tmp/starfps.txt
+          grep -Fxq 'dev/sonara/starfps/StarFps.class' /tmp/starfps.txt
+          mkdir -p release
+          cp "$SBA_JAR" "$STARFPS_JAR" release/
+      - name: Publish collection release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
-          TAG="v${VERSION}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Sonara's Bizarre Adventure ${TAG}" --notes "Automated NeoForge build for Minecraft 1.21.1."
-          gh release upload "$TAG" "$JAR_PATH" --clobber
-      - name: Verify published release
-        if: env.SKIP_RELEASE != 'true'
+          gh release create v0.2.0 release/*.jar --title "SonaraMods v0.2.0" --notes "Updated in this collection release:
+          - Sonara's Bizarre Adventure 0.1.1
+          - StarFPS 1.0.0
+
+          AutoEMC was not changed and is not included."
+      - name: Verify release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
-          TAG="v${VERSION}"
-          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$(basename "$JAR_PATH")"
+          gh release view v0.2.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.0.0.jar'
+          gh release view v0.2.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.1.jar'

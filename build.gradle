@@ -102,3 +102,50 @@ sourceSets.main.resources.srcDir(metadata)
 neoForge.ideSyncTask metadata
 tasks.withType(JavaCompile).configureEach{options.encoding='UTF-8';options.release=21}
 tasks.named('wrapper',Wrapper).configure{gradleVersion='9.2.1';distributionType=Wrapper.DistributionType.BIN}
+
+tasks.register('polishDiskTextures') {
+ dependsOn tasks.named('generateSbaTextures')
+ doLast {
+  def dir=new File(generatedResources.get().asFile,"assets/${mod_id}/textures/item")
+  def palettes=[
+   empty_disk:['#c7d2d9','#263745','#f8fbff','#71889a'],
+   star_platinum_disk:['#a77bd5','#2e1d49','#f8dcff','#69458e'],
+   the_world_disk:['#d8b94d','#342b17','#fff1a3','#8b702d'],
+   whitesnake_disk:['#e4e3df','#41484d','#ffffff','#9ba5ac'],
+   c_moon_disk:['#b8d0e4','#263f60','#f1f8ff','#698eaf'],
+   hierophant_green_disk:['#42c58c','#143d35','#d4fff0','#267b5e']
+  ]
+  def color={String h->java.awt.Color.decode(h)}
+  palettes.each { key,p ->
+   def im=new java.awt.image.BufferedImage(128,128,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+   def g=im.createGraphics()
+   g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+   g.setPaint(new java.awt.GradientPaint(8,8,color(p[2]),120,120,color(p[1])));g.fillOval(3,3,122,122)
+   g.setColor(color(p[3]));g.setStroke(new java.awt.BasicStroke(2.5f));g.drawOval(5,5,118,118)
+   g.setColor(color(p[2]));g.setStroke(new java.awt.BasicStroke(1f));g.drawOval(10,10,108,108)
+   for(int a=0;a<360;a+=10){double r1=51,r2=(a%30==0?57:54),rad=Math.toRadians(a);g.drawLine((int)(64+Math.cos(rad)*r1),(int)(64+Math.sin(rad)*r1),(int)(64+Math.cos(rad)*r2),(int)(64+Math.sin(rad)*r2))}
+   g.setPaint(new java.awt.GradientPaint(32,28,color(p[0]),96,100,color(p[3])));g.fillRoundRect(25,23,78,82,13,13)
+   g.setColor(color(p[1]));g.setStroke(new java.awt.BasicStroke(2f));g.drawRoundRect(25,23,78,82,13,13)
+   g.setColor(color(p[2]));g.drawRoundRect(30,28,68,72,9,9);g.setColor(color(p[1]))
+   if(key=='star_platinum_disk'){
+    g.fillOval(48,37,32,31);g.fillRoundRect(43,63,42,29,12,12);g.fillPolygon([51,64,77,73,64,55] as int[],[42,30,42,49,53,49] as int[],6)
+    g.setColor(color(p[2]));g.fillRect(53,49,8,4);g.fillRect(67,49,8,4);g.drawLine(64,35,64,26)
+   } else if(key=='the_world_disk'){
+    g.fillOval(47,39,34,32);g.fillRoundRect(40,66,48,27,10,10);g.fillPolygon([48,54,64,74,80] as int[],[45,29,37,29,45] as int[],5)
+    g.setColor(color(p[2]));g.fillRect(52,49,9,4);g.fillRect(67,49,9,4);g.drawArc(54,56,20,11,190,160)
+   } else if(key=='whitesnake_disk'){
+    g.fillOval(49,35,30,39);g.fillRoundRect(43,66,42,27,12,12);g.setColor(color(p[2]))
+    g.drawOval(53,44,7,9);g.drawOval(68,44,7,9);g.drawArc(54,56,20,10,190,160);g.setColor(color(p[1]));g.drawArc(43,27,42,34,190,160)
+   } else if(key=='c_moon_disk'){
+    g.fillOval(47,35,34,44);g.fillRoundRect(41,68,46,25,11,11);g.setColor(color(p[2]))
+    g.fillOval(53,43,9,9);g.fillOval(67,43,9,9);g.setColor(color(p[1]));g.fillOval(57,49,17,25);g.setColor(color(p[2]));g.drawArc(50,34,29,40,65,220)
+   } else if(key=='hierophant_green_disk'){
+    g.fillOval(49,38,30,30);g.fillRoundRect(42,65,44,28,12,12);g.setColor(color(p[2]));g.setStroke(new java.awt.BasicStroke(3f))
+    g.drawArc(34,37,60,55,195,145);g.drawArc(40,27,48,47,210,120);g.setColor(color(p[1]));g.fillOval(56,48,5,5);g.fillOval(68,48,5,5)
+   } else {g.setColor(color(p[2]));g.drawOval(43,42,42,42);g.drawOval(50,49,28,28);g.drawLine(64,28,64,98)}
+   g.setColor(color(p[2]));g.fillOval(61,14,6,6);g.fillOval(61,108,6,6);g.fillOval(14,61,6,6);g.fillOval(108,61,6,6)
+   g.dispose();javax.imageio.ImageIO.write(im,'png',new File(dir,key+'.png'))
+  }
+ }
+}
+tasks.named('processResources').configure { dependsOn tasks.named('polishDiskTextures') }
