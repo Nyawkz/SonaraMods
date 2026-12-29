@@ -7,10 +7,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 public final class StandModel extends EntityModel<StandEntity> {
- private final ModelPart head,torso,leftArm,rightArm,leftForearm,rightForearm,leftLeg,rightLeg;
+ private final ModelPart root,head,torso,leftArm,rightArm,leftForearm,rightForearm,leftLeg,rightLeg;
  public StandModel(ModelPart root){
-  super(root);head=root.getChild("head");torso=root.getChild("torso");
+  super(RenderType::entityCutoutNoCull);this.root=root;head=root.getChild("head");torso=root.getChild("torso");
   leftArm=root.getChild("left_arm");rightArm=root.getChild("right_arm");
   leftForearm=leftArm.getChild("forearm");rightForearm=rightArm.getChild("forearm");
   leftLeg=root.getChild("left_leg");rightLeg=root.getChild("right_leg");
@@ -40,4 +44,5 @@ public final class StandModel extends EntityModel<StandEntity> {
   leftForearm.xRot=-0.16f;rightForearm.xRot=-0.16f;
   leftLeg.xRot=(float)Math.sin(t*0.07f)*0.012f;rightLeg.xRot=-leftLeg.xRot;
  }
+ @Override public void renderToBuffer(PoseStack poseStack,VertexConsumer buffer,int packedLight,int packedOverlay,int color){root.render(poseStack,buffer,packedLight,packedOverlay,color);}
 }
