@@ -45,6 +45,7 @@ public final class ArcaneService {
   for(int slot=0;slot<9;slot++){
    String rune=t.getString("rune"+(slot/3));int ability=slot%3+1;
    String id=rune.isBlank()?"empty":rune+"_"+ability;
+   // A dedicated registered item selects the spell's model without fragile model predicates.
    ItemStack stack=new ItemStack(ArcaneItems.spellItem(rune,ability));
    stack.set(DataComponents.CUSTOM_NAME,Component.translatable("spell.arcanecombat."+id));
    p.getInventory().setItem(slot,stack);

@@ -4,7 +4,7 @@ Lightweight, low-overhead post-processing shaderpack for Minecraft 1.21.1 (Iris/
 
 ## Release 0.1.6
 
-The Balanced profile is the intended default after selecting the pack; contrast and exposure are deliberately stronger than the previous release.
+The Balanced profile is the intended default after selecting the pack; contrast and exposure are deliberately stronger than the previous release (Balanced exposure: 1.12).
 
 - A visible cinematic grade: deeper contrast, stronger color separation, warm highlights and cool shadows.
 - Stronger cave-detail recovery without lifting the whole frame into gray.
