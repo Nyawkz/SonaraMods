@@ -1,0 +1,12 @@
+{
+"itemGroup.sonaras_bizarre_adventure.disks":"Sonara's Bizarre Adventure — Диски",
+"item.sonaras_bizarre_adventure.empty_disk":"Пустой диск",
+"item.sonaras_bizarre_adventure.star_platinum_disk":"Диск Star Platinum",
+"item.sonaras_bizarre_adventure.the_world_disk":"Диск The World",
+"item.sonaras_bizarre_adventure.whitesnake_disk":"Диск Whitesnake",
+"item.sonaras_bizarre_adventure.c_moon_disk":"Диск C-Moon",
+"item.sonaras_bizarre_adventure.hierophant_green_disk":"Диск Hierophant Green",
+"stand.sba.star_platinum":"Star Platinum","stand.sba.the_world":"The World","stand.sba.whitesnake":"Whitesnake","stand.sba.c_moon":"C-Moon","stand.sba.hierophant_green":"Hierophant Green",
+"message.sba.disk_cleared":"Ваш стенд извлечён.","message.sba.disk_installed":"Получен стенд: %s","message.sba.stand_summoned":"Стенд призван.","message.sba.stand_dismissed":"Стенд отозван.",
+"key.sba.summon_stand":"Призвать / отозвать стенд","key.categories.sba":"Sonara's Bizarre Adventure"
+}
