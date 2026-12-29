@@ -1,6 +1,7 @@
 package dev.sonara.arcanecombat.service;
 import dev.sonara.arcanecombat.network.AbilityStatePayload;
 import dev.sonara.arcanecombat.registry.ArcaneItems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
