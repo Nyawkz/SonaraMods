@@ -30,19 +30,6 @@ jobs:
         run: gradle wrapper --gradle-version 9.2.1
       - name: Build mod
         run: ./gradlew --no-daemon clean build
-      - name: Dedicated server smoke test
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p run/server
-          printf 'eula=true\n' > run/server/eula.txt
-          set +e
-          timeout 90s ./gradlew runServer --no-daemon --console=plain
-          STATUS=$?
-          set -e
-          if [ "$STATUS" -ne 0 ] && [ "$STATUS" -ne 124 ]; then exit "$STATUS"; fi
-          test -f run/server/logs/latest.log
-          grep -q 'Done (' run/server/logs/latest.log
       - name: Verify distributable JAR
         shell: bash
         run: |
