@@ -33,15 +33,14 @@ public final class PerspectiveController {
         add(new Preset("first_person","Первое лицо",true,false,false,true,false,0,0,0,0,0,70));
         add(new Preset("third_person","Третье лицо",true,false,false,false,false,0,0,0,0,0,70));
         add(new Preset("front_view","Вид спереди",true,false,false,false,true,0,0,0,0,0,70));
-        add(new Preset("top_down","Вид сверху",true,true,true,false,false,0,12,0,0,90,70));
+        add(new Preset("dungeons_view","Изометрия (Dungeons)",true,true,true,false,false,9,9,-9,0,0,70));
         add(new Preset("side_view","Вид сбоку",true,true,true,false,false,7,2,0,0,0,70));
         add(new Preset("low_angle","Низкий ракурс",true,true,true,false,false,0,1.5,-6,0,0,70));
-        add(new Preset("under_view","Вид снизу",false,true,true,false,false,0,-5,0,0,0,70));
         try{
             Files.createDirectories(file().getParent());
             if(Files.exists(file())){
                 Properties p=new Properties();try(InputStream in=Files.newInputStream(file())){p.load(in);}
-                currentId=p.getProperty("current",currentId);
+                currentId=p.getProperty("current",currentId);\n                if(currentId.equals("top_down"))currentId="dungeons_view";
                 for(String id:PRESETS.keySet())readPreset(p,id,PRESETS.get(id));
                 for(String id:p.getProperty("custom.ids","").split(",")){
                     if(id.isBlank())continue;
@@ -93,7 +92,7 @@ public final class PerspectiveController {
             p.setProperty(id+".pitch",Float.toString(v.pitch));p.setProperty(id+".fov",Float.toString(v.fov));
             p.setProperty(id+".lookAtPlayer",Boolean.toString(v.lookAtPlayer));p.setProperty(id+".customFov",Boolean.toString(v.customFov));
             p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));p.setProperty(id+".front",Boolean.toString(v.front));
-            if(!Set.of("first_person","third_person","front_view","top_down","side_view","low_angle","under_view").contains(id)){
+            if(!Set.of("first_person","third_person","front_view","dungeons_view","side_view","low_angle","top_down","under_view").contains(id)){
                 custom.add(id);p.setProperty(id+".name",v.name);p.setProperty(id+".customCamera",Boolean.toString(v.customCamera));p.setProperty(id+".firstPerson",Boolean.toString(v.firstPerson));
             }
         }
