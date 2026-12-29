@@ -1,0 +1,13 @@
+screen.COLOR=Color
+screen.ATMOSPHERE=Atmosphere
+option.SG_SATURATION=Saturation
+option.SG_SATURATION.comment=Color intensity. Higher values make colors richer.
+option.SG_CONTRAST=Contrast
+option.SG_CONTRAST.comment=Controls the separation between bright and dark tones.
+option.SG_WARMTH=Sunrise / Sunset Warmth
+option.SG_WARMTH.comment=Adds a subtle warm tint near the horizon.
+option.SG_VIGNETTE=Vignette
+option.SG_VIGNETTE.comment=Applies very light shading near the screen edges.
+option.SG_RAIN_TONE=Rain Color
+option.SG_RAIN_TONE.comment=Controls the cool color shift during rain.
+profile.comment=Potato keeps the image close to vanilla. Balanced adds restrained color. Enhanced uses a stronger look without adding shader passes.

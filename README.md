@@ -16,3 +16,10 @@ Java 21. Run `./gradlew clean build` (Windows: `gradlew.bat clean build`).
 ## Perspective
 
 A configurable F5 camera cycle for Minecraft 1.21.1 / NeoForge. Includes first/third-person views, front view, top-down, side, low-angle and under-player presets, plus editable custom camera presets. Configure it from **Options → Video Settings → Perspective**.
+
+
+## Stargaze Easy GPU Shader
+
+Stargaze is a lightweight Iris/Oculus shaderpack for Minecraft 1.21.1. The first release focuses on a single-pass color pipeline: restrained color grading, daylight/dusk/night atmosphere, weather-aware tone, and optional subtle vignette. It deliberately avoids shadow maps, screen-space reflections, volumetric lighting, and other expensive passes in its initial release.
+
+The shaderpack is distributed as a ZIP in GitHub Releases (not as a NeoForge JAR). Source: `stargaze/`.

@@ -1,0 +1,13 @@
+screen.COLOR=Цвет
+screen.ATMOSPHERE=Атмосфера
+option.SG_SATURATION=Насыщенность
+option.SG_SATURATION.comment=Интенсивность цветов. Чем выше значение, тем сочнее картинка.
+option.SG_CONTRAST=Контраст
+option.SG_CONTRAST.comment=Разница между светлыми и тёмными участками.
+option.SG_WARMTH=Теплота рассвета и заката
+option.SG_WARMTH.comment=Добавляет лёгкий тёплый оттенок у горизонта.
+option.SG_VIGNETTE=Виньетка
+option.SG_VIGNETTE.comment=Небольшое затемнение по краям экрана.
+option.SG_RAIN_TONE=Цвет дождя
+option.SG_RAIN_TONE.comment=Регулирует холодный оттенок изображения во время дождя.
+profile.comment=Potato сохраняет почти ванильную картинку. Balanced добавляет умеренную цветокоррекцию. Enhanced усиливает эффект без дополнительных проходов шейдера.

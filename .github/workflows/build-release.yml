@@ -48,25 +48,37 @@ jobs:
           grep -Fxq 'dev/sonara/perspective/PerspectiveKeybindRegistration.class' /tmp/perspective.txt
           mkdir -p release
           cp "$SBA_JAR" "$STARFPS_JAR" "$PERSPECTIVE_JAR" release/
+          test -s stargaze/shaders/composite.vsh
+          test -s stargaze/shaders/composite.fsh
+          test -s stargaze/shaders/shaders.properties
+          grep -Fq '/* RENDERTARGETS: 0 */' stargaze/shaders/composite.fsh
+          mkdir -p /tmp/stargaze-package
+          cp -R stargaze/shaders stargaze/README.md stargaze/version.txt /tmp/stargaze-package/
+          (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-0.1.0.zip" .)
+          unzip -t release/stargaze-easy-gpu-shader-0.1.0.zip
       - name: Publish collection release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.3.1 >/dev/null 2>&1; then
-            gh release upload v0.3.1 release/*.jar --clobber
-            gh release edit v0.3.1 --title "SonaraMods v0.3.1" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+          if gh release view v0.4.0 >/dev/null 2>&1; then
+            gh release upload v0.4.0 release/* --clobber
+            gh release edit v0.4.0 --title "SonaraMods v0.4.0" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
           - Sonara's Bizarre Adventure 0.1.3
           - StarFPS 1.1.1
           - Perspective 1.0.1
+          - Stargaze Easy GPU Shader 0.1.0 (Iris/Oculus shaderpack)
 
+          Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
           AutoEMC was not changed and is not included."
           else
-            gh release create v0.3.1 release/*.jar --title "SonaraMods v0.3.1" --notes "Updated mods for Minecraft 1.21.1 / NeoForge 21.1.269:
+            gh release create v0.4.0 release/* --title "SonaraMods v0.4.0" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
           - Sonara's Bizarre Adventure 0.1.3
           - StarFPS 1.1.1
           - Perspective 1.0.1
+          - Stargaze Easy GPU Shader 0.1.0 (Iris/Oculus shaderpack)
 
+          Stargaze is distributed as a shaderpack ZIP, not a mod JAR.
           AutoEMC was not changed and is not included."
           fi
       - name: Verify published release
@@ -74,6 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.3.jar'
-          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.1.jar'
-          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.1.jar'
+          gh release view v0.4.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.3.jar'
+          gh release view v0.4.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.1.jar'
+          gh release view v0.4.0 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.1.jar'
+          gh release view v0.4.0 --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.0.zip'
