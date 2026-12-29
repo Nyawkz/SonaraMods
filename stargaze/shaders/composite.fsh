@@ -43,8 +43,8 @@ void main() {
 
     // Apply a continuous vertical gradient to sky pixels only.
     float depth = texture(depthtex0, texcoord).r;
-    float skyMask = smoothstep(0.985, 0.99995, depth);
-    float skyHeight = clamp((texcoord.y - 0.18) / 0.82, 0.0, 1.0);
+    float skyMask = step(0.999999, depth);
+    float skyHeight = clamp(texcoord.y, 0.0, 1.0);
     float gradient = smoothstep(0.0, 1.0, skyHeight) * SG_SKY_GRADIENT;
     vec3 skyTint = mix(horizonTint, zenithTint, gradient);
     skyTint = mix(skyTint, nightTint, night * SG_NIGHT_TINT);
