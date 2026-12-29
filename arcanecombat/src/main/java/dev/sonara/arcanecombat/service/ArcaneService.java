@@ -10,6 +10,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.SimpleMenuProvider;
+import dev.sonara.arcanecombat.client.RuneBeltMenu;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -64,6 +66,16 @@ public final class ArcaneService {
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.rune_equipped",
                 net.minecraft.network.chat.Component.translatable("item.arcanecombat."+runeId+"_rune")),true);
         sync(player);
+    }
+    public static void openBeltMenu(ServerPlayer player){
+        if(!data(player).getBoolean(BELT)){
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.arcanecombat.need_belt"),true);
+            return;
+        }
+        player.openMenu(new SimpleMenuProvider(
+            (id,inventory,owner)->new RuneBeltMenu(id,inventory,owner),
+            net.minecraft.network.chat.Component.translatable("screen.arcanecombat.title")
+        ));
     }
     public static void cast(ServerPlayer player,int index){
         if(index<0||index>8)return;
