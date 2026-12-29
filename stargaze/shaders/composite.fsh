@@ -1,4 +1,5 @@
 #version 330 compatibility
+// Strong default contrast/exposure so the grade is perceptible without relying on a preset change.
 uniform sampler2D colortex0;
 uniform float sunAngle;
 uniform float rainStrength;
