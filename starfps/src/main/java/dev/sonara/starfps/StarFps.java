@@ -68,8 +68,8 @@ final class StarFpsProfiles {
     static synchronized void load() {
         if(loaded)return;
         ALL.clear();
-        ALL.put("performance",new Profile("performance","Performance",12,100,1,2,2,60,true,false,false,false));
-        ALL.put("low",new Profile("low","Low",8,75,1,1,1,45,true,false,false,false));
+        ALL.put("performance",new Profile("performance","Performance",10,80,2,1,1,100,true,false,false,false));
+        ALL.put("low",new Profile("low","Low",7,65,2,1,1,75,true,false,false,false));
         ALL.put("potato",new Profile("potato","Potato",5,50,2,0,0,30,true,false,false,false));
         ALL.put("disabled",new Profile("disabled","Disabled",12,100,0,2,2,60,false,true,true,true));
         try {
@@ -219,7 +219,7 @@ final class StarFpsScreen extends Screen {
     private AbstractSliderButton slider(int x,int y,int w,String label,int min,int max,int initial,IntConsumer change) {
         return new AbstractSliderButton(x,y,w,22,Component.empty(),(double)(initial-min)/(max-min)) {
             private int current=initial;
-            @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(""+current));}
+            @Override protected void updateMessage(){current=min+(int)Math.round(this.value*(max-min));setMessage(Component.literal(label + ": " + current));}
             @Override protected void applyValue(){current=min+(int)Math.round(this.value*(max-min));change.accept(current);StarFpsOptimizer.apply(profile);}
         };
     }
@@ -228,9 +228,9 @@ final class StarFpsScreen extends Screen {
     }
     private void select(String id){StarFpsProfiles.select(id);minecraft.setScreen(new StarFpsScreen(parent));}
     @Override public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float partial) {
-        renderBackground(g,mx,my,partial);g.drawCenteredString(font,"StarFPS — настройки производительности",width/2,13,0xFFFFFF);
+        g.fill(0,0,width,height,0xF0101218);g.fill(width/2-212,86,width/2+212,302,0xD0202530);g.fill(width/2-212,30,width/2+212,84,0xB0181D26);g.drawCenteredString(font,"StarFPS — настройки производительности",width/2,13,0xFFFFFF);
         g.drawString(font,"Готовые профили",width/2-205,24,0xA0A0A0);
-        g.drawString(font,"Параметры выбранного профиля",width/2-205,91,0xA0A0A0);
+        g.drawString(font,"Параметры выбранного профиля",width/2-205,91,0xFFFFFF);
         g.drawString(font,"Дальность прорисовки (чанки)",width/2-205,104,0xD0D0D0);
         g.drawString(font,"Дальность сущностей (%)",width/2-205,143,0xD0D0D0);
         g.drawString(font,"Количество частиц",width/2-205,182,0xD0D0D0);
