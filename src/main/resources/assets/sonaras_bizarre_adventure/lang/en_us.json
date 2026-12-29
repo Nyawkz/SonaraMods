@@ -7,6 +7,8 @@
 "item.sonaras_bizarre_adventure.c_moon_disk":"C-Moon Disk",
 "item.sonaras_bizarre_adventure.hierophant_green_disk":"Hierophant Green Disk",
 "stand.sba.star_platinum":"Star Platinum","stand.sba.the_world":"The World","stand.sba.whitesnake":"Whitesnake","stand.sba.c_moon":"C-Moon","stand.sba.hierophant_green":"Hierophant Green",
-"message.sba.disk_cleared":"Your Stand has been removed.","message.sba.disk_installed":"Stand acquired: %s","message.sba.stand_summoned":"Stand summoned.","message.sba.stand_dismissed":"Stand dismissed.",
-"key.sba.summon_stand":"Summon / Dismiss Stand","key.categories.sba":"Sonara's Bizarre Adventure"
+"message.sba.disk_cleared":"Your Stand has been removed.","message.sba.disk_installed":"Stand acquired: %s","message.sba.stand_summoned":"Stand summoned.","message.sba.stand_dismissed":"Stand dismissed.","message.sba.ability_cooldown":"Your Stand needs a moment.",
+"message.sba.disc_extracted":"Your Stand Disk was extracted!",
+"ability.sba.star_platinum":"ORA ORA ORA!","ability.sba.the_world":"THE WORLD!","ability.sba.whitesnake":"Whitesnake — Disc Extraction","ability.sba.c_moon":"C-Moon — Gravity Shift","ability.sba.hierophant_green":"Hierophant Green — Emerald Splash",
+"key.sba.summon_stand":"Summon / Dismiss Stand","key.sba.use_ability":"Use Stand Ability","key.categories.sba":"Sonara's Bizarre Adventure"
 }

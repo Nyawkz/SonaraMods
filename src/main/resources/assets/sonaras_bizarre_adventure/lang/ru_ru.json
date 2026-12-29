@@ -7,6 +7,8 @@
 "item.sonaras_bizarre_adventure.c_moon_disk":"Диск C-Moon",
 "item.sonaras_bizarre_adventure.hierophant_green_disk":"Диск Hierophant Green",
 "stand.sba.star_platinum":"Star Platinum","stand.sba.the_world":"The World","stand.sba.whitesnake":"Whitesnake","stand.sba.c_moon":"C-Moon","stand.sba.hierophant_green":"Hierophant Green",
-"message.sba.disk_cleared":"Ваш стенд извлечён.","message.sba.disk_installed":"Получен стенд: %s","message.sba.stand_summoned":"Стенд призван.","message.sba.stand_dismissed":"Стенд отозван.",
-"key.sba.summon_stand":"Призвать / отозвать стенд","key.categories.sba":"Sonara's Bizarre Adventure"
+"message.sba.disk_cleared":"Ваш стенд извлечён.","message.sba.disk_installed":"Получен стенд: %s","message.sba.stand_summoned":"Стенд призван.","message.sba.stand_dismissed":"Стенд отозван.","message.sba.ability_cooldown":"Стенду нужно немного времени.",
+"message.sba.disc_extracted":"Ваш диск со стендом извлечён!",
+"ability.sba.star_platinum":"ОРА ОРА ОРА!","ability.sba.the_world":"THE WORLD!","ability.sba.whitesnake":"Whitesnake — Извлечение диска","ability.sba.c_moon":"C-Moon — Изменение гравитации","ability.sba.hierophant_green":"Hierophant Green — Emerald Splash",
+"key.sba.summon_stand":"Призвать / отозвать стенд","key.sba.use_ability":"Использовать способность стенда","key.categories.sba":"Sonara's Bizarre Adventure"
 }

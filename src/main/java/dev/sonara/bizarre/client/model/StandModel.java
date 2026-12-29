@@ -1,4 +1,5 @@
 package dev.sonara.bizarre.client.model;
+import dev.sonara.bizarre.entity.StandAnimation;
 import dev.sonara.bizarre.entity.StandEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,11 +14,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 public final class StandModel extends EntityModel<StandEntity> {
  private final ModelPart root,head,torso,leftArm,rightArm,leftForearm,rightForearm,leftLeg,rightLeg;
+ private final ModelPart starCrest,worldCrown,whiteCrown,moonCrescent,greenTendrils;
  public StandModel(ModelPart root){
   super(RenderType::entityCutoutNoCull);this.root=root;head=root.getChild("head");torso=root.getChild("torso");
-  leftArm=root.getChild("left_arm");rightArm=root.getChild("right_arm");
-  leftForearm=leftArm.getChild("forearm");rightForearm=rightArm.getChild("forearm");
+  leftArm=root.getChild("left_arm");rightArm=root.getChild("right_arm");leftForearm=leftArm.getChild("forearm");rightForearm=rightArm.getChild("forearm");
   leftLeg=root.getChild("left_leg");rightLeg=root.getChild("right_leg");
+  starCrest=root.getChild("star_crest");worldCrown=root.getChild("world_crown");whiteCrown=root.getChild("white_crown");moonCrescent=root.getChild("moon_crescent");greenTendrils=root.getChild("green_tendrils");
  }
  public static LayerDefinition createLayer(){
   MeshDefinition mesh=new MeshDefinition();PartDefinition root=mesh.getRoot();
@@ -35,14 +37,33 @@ public final class StandModel extends EntityModel<StandEntity> {
   root.addOrReplaceChild("right_leg",CubeListBuilder.create().texOffs(0,82).addBox(-2,-1,-2,4,7,4).texOffs(18,82).addBox(-2,-1,-2.5f,4,3,5),PartPose.offset(-2,18,0));
   root.addOrReplaceChild("left_pauldron",CubeListBuilder.create().texOffs(38,82).addBox(-3,-2,-3,6,4,6),PartPose.offset(5,6,0));
   root.addOrReplaceChild("right_pauldron",CubeListBuilder.create().texOffs(38,82).addBox(-3,-2,-3,6,4,6),PartPose.offset(-5,6,0));
+  root.addOrReplaceChild("star_crest",CubeListBuilder.create().texOffs(70,0).addBox(-1,-12,-1,2,5,2).addBox(-4,-7,-1,3,2,2).addBox(1,-7,-1,3,2,2),PartPose.offset(0,4,0));
+  root.addOrReplaceChild("world_crown",CubeListBuilder.create().texOffs(70,12).addBox(-4,-9,-3,8,2,6).addBox(-3,-12,-1,2,3,2).addBox(1,-12,-1,2,3,2),PartPose.offset(0,4,0));
+  root.addOrReplaceChild("white_crown",CubeListBuilder.create().texOffs(70,24).addBox(-4,-8,-4,8,2,8).addBox(-2,-11,-2,4,3,4),PartPose.offset(0,4,0));
+  root.addOrReplaceChild("moon_crescent",CubeListBuilder.create().texOffs(70,40).addBox(-5,-10,-1,2,7,2).addBox(-3,-12,-1,5,2,2).addBox(2,-10,-1,2,5,2),PartPose.offset(0,4,0));
+  root.addOrReplaceChild("green_tendrils",CubeListBuilder.create().texOffs(70,56).addBox(-5,-3,1,2,9,2).addBox(3,-3,1,2,9,2).addBox(-1,-8,2,2,8,2),PartPose.offset(0,4,0));
   return LayerDefinition.create(mesh,128,128);
  }
  @Override public void setupAnim(StandEntity entity,float limbSwing,float limbSwingAmount,float ageInTicks,float netHeadYaw,float headPitch){
   float t=ageInTicks;head.yRot=(float)Math.sin(t*0.035f)*0.035f;head.xRot=(float)Math.sin(t*0.045f)*0.018f;
   torso.yRot=(float)Math.sin(t*0.06f)*0.018f;torso.xRot=(float)Math.sin(t*0.08f)*0.012f;
   leftArm.xRot=-0.12f+(float)Math.sin(t*0.07f)*0.025f;rightArm.xRot=-0.12f-(float)Math.sin(t*0.07f)*0.025f;
-  leftForearm.xRot=-0.16f;rightForearm.xRot=-0.16f;
+  leftArm.yRot=0.04f;rightArm.yRot=-0.04f;leftForearm.xRot=-0.16f;rightForearm.xRot=-0.16f;
   leftLeg.xRot=(float)Math.sin(t*0.07f)*0.012f;rightLeg.xRot=-leftLeg.xRot;
+  String id=entity.getStandId();starCrest.visible=id.equals("star_platinum");worldCrown.visible=id.equals("the_world");whiteCrown.visible=id.equals("whitesnake");moonCrescent.visible=id.equals("c_moon");greenTendrils.visible=id.equals("hierophant_green");
+  float p=Math.min(1.0f,entity.getAnimationElapsed()/22.0f);float pulse=(float)Math.sin(Math.PI*p);
+  switch(entity.getAnimation()){
+   case SUMMON->{leftArm.xRot=-1.5f*pulse;rightArm.xRot=-1.5f*pulse;torso.xRot=-0.12f*pulse;}
+   case DISMISS->{leftArm.xRot=-0.4f*pulse;rightArm.xRot=-0.4f*pulse;torso.xRot=0.22f*pulse;}
+   case PUNCH->{rightArm.xRot=-2.5f*pulse;rightArm.yRot=-0.2f*pulse;torso.yRot=-0.25f*pulse;}
+   case BARRAGE->{float rapid=(float)Math.sin(entity.getAnimationElapsed()*1.9f);rightArm.xRot=-1.8f-(rapid*0.55f);leftArm.xRot=-1.8f+(rapid*0.55f);rightForearm.xRot=-0.4f;leftForearm.xRot=-0.4f;torso.yRot=rapid*0.12f;}
+   case HEAVY->{rightArm.xRot=-2.6f*pulse;leftArm.xRot=-0.5f*pulse;torso.xRot=0.28f*pulse;}
+   case ABILITY->{leftArm.xRot=-1.25f*pulse;rightArm.xRot=-1.25f*pulse;leftArm.yRot=0.55f*pulse;rightArm.yRot=-0.55f*pulse;}
+   case DEFEND->{leftArm.xRot=-1.5f;rightArm.xRot=-1.5f;leftArm.yRot=-0.45f;rightArm.yRot=0.45f;}
+   case HURT->{torso.xRot=0.45f*pulse;head.xRot=-0.25f*pulse;}
+   case VICTORY->{leftArm.xRot=-2.7f*pulse;rightArm.xRot=-2.7f*pulse;leftArm.yRot=0.35f;rightArm.yRot=-0.35f;}
+   default->{}
+  }
  }
  @Override public void renderToBuffer(PoseStack poseStack,VertexConsumer buffer,int packedLight,int packedOverlay,int color){root.render(poseStack,buffer,packedLight,packedOverlay,color);}
 }
