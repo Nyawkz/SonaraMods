@@ -20,9 +20,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.2.1'
       - name: Build all mod projects
         run: ./gradlew --no-daemon clean build
       - name: Verify and stage mod JARs
