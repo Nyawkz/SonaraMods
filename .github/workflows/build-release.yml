@@ -61,10 +61,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release upload v0.5.0 release/* --clobber
-            gh release edit v0.5.0 --title "SonaraMods v0.5.0" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
-          - Sonara's Bizarre Adventure 0.1.4
+          if gh release view v0.5.1 >/dev/null 2>&1; then
+            gh release upload v0.5.1 release/* --clobber
+            gh release edit v0.5.1 --title "SonaraMods v0.5.1" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.5
           - StarFPS 1.1.2
           - Perspective 1.0.2
           - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
@@ -73,10 +73,11 @@ jobs:
           StarFPS settings can now be opened with F7, independently of Sodium's Video Settings screen.
           Perspective settings can now be opened with F6; camera movement no longer uses frame-based smoothing.
           Stargaze corrects sun-angle math and adds a depth-masked sky gradient plus additional atmosphere controls.
+          SBA now renders summoned stands without relying on a client-side visibility cache.
           AutoEMC was not changed and is not included."
           else
-            gh release create v0.5.0 release/* --title "SonaraMods v0.5.0" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
-          - Sonara's Bizarre Adventure 0.1.4
+            gh release create v0.5.1 release/* --title "SonaraMods v0.5.1" --notes "Minecraft 1.21.1 / NeoForge 21.1.269:
+          - Sonara's Bizarre Adventure 0.1.5
           - StarFPS 1.1.2
           - Perspective 1.0.2
           - Stargaze Easy GPU Shader 0.1.1 (Iris/Oculus shaderpack)
@@ -92,7 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view v0.5.0 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.4.jar'
-          gh release view v0.5.0 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.2.jar'
-          gh release view v0.5.0 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
-          gh release view v0.5.0 --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.1.zip'
+          gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'sonaras-bizarre-adventure-0.1.5.jar'
+          gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'starfps-1.1.2.jar'
+          gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'perspective-1.0.2.jar'
+          gh release view v0.5.1 --json assets --jq '.assets[].name' | grep -Fx 'stargaze-easy-gpu-shader-0.1.1.zip'
