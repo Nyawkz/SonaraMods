@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "skindeeprestricted",
+  "version": "${version}",
+  "name": "SkinDeep Restricted",
+  "description": "Disables Skin Deep controls for configured players while preserving all visual effects and synchronization.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.sonara.skindeeprestricted.SkinDeepRestrictedFabric"],
+    "client": ["dev.sonara.skindeeprestricted.SkinDeepRestrictedFabricClient"]
+  },
+  "mixins": [
+    "skindeeprestricted-fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.0",
+    "skindeep": "0.7.0"
+  }
+}
