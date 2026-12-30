@@ -14,12 +14,12 @@ import java.util.Collection;
 
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingMixin {
-    @Inject(method = "consumeClick", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "method_1434", at = @At("HEAD"), cancellable = true, remap = false)
     private void skindeeprestricted$blockSkinDeepClick(CallbackInfoReturnable<Boolean> cir) {
         if (skindeeprestricted$isRestricted() && skindeeprestricted$isSkinDeepBinding()) cir.setReturnValue(false);
     }
 
-    @Inject(method = "isDown", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "method_1436", at = @At("HEAD"), cancellable = true, remap = false)
     private void skindeeprestricted$blockSkinDeepHold(CallbackInfoReturnable<Boolean> cir) {
         if (skindeeprestricted$isRestricted() && skindeeprestricted$isSkinDeepBinding()) cir.setReturnValue(false);
     }
