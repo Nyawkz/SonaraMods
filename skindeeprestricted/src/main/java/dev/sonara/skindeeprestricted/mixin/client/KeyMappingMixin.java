@@ -1,4 +1,5 @@
 package dev.sonara.skindeeprestricted.mixin.client;
+
 import dev.sonara.skindeeprestricted.RestrictedPlayers;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -7,6 +8,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 import java.lang.reflect.Field;
 import java.util.Collection;
 
@@ -25,7 +27,8 @@ public abstract class KeyMappingMixin {
     @Unique
     private boolean skindeeprestricted$isRestricted() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.player != null && RestrictedPlayers.isRestricted(minecraft.player.getUUID());
+        return minecraft.player != null
+            && RestrictedPlayers.isClientRestricted(minecraft.player.getGameProfile().getName());
     }
 
     @Unique

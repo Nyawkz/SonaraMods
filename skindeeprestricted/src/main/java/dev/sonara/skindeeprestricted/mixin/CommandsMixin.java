@@ -1,4 +1,5 @@
 package dev.sonara.skindeeprestricted.mixin;
+
 import dev.sonara.skindeeprestricted.RestrictedPlayers;
 import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
@@ -9,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -21,7 +23,7 @@ public abstract class CommandsMixin {
     ) {
         if (parseResults == null || command == null) return;
         if (parseResults.getContext().getSource().getEntity() instanceof ServerPlayer player
-            && RestrictedPlayers.isRestricted(player.getUUID())
+            && RestrictedPlayers.isServerRestricted(player.getGameProfile().getName())
             && containsSkinDeepRoot(command)) {
             player.sendSystemMessage(Component.literal("Skin Deep controls are disabled for this player."));
             cir.setReturnValue(0);
