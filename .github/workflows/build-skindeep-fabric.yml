@@ -35,6 +35,7 @@ jobs:
           jar tf "$JAR" > /tmp/jar-list.txt
           grep -Fxq 'fabric.mod.json' /tmp/jar-list.txt
           grep -Fxq 'skindeeprestricted-fabric.mixins.json' /tmp/jar-list.txt
+          grep -Fxq 'skindeeprestricted-fabric.refmap.json' /tmp/jar-list.txt
           grep -Fxq 'dev/sonara/skindeeprestricted/SkinDeepRestrictedFabric.class' /tmp/jar-list.txt
           grep -Fxq 'dev/sonara/skindeeprestricted/mixin/SkinDeepNetworkMixin.class' /tmp/jar-list.txt
           grep -Fxq 'dev/sonara/skindeeprestricted/mixin/client/KeyMappingMixin.class' /tmp/jar-list.txt
