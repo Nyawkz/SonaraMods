@@ -31,3 +31,5 @@ Restricted players continue receiving Skin Deep state and visual synchronization
 The addon does not bundle or redistribute Skin Deep.
 
 Cloud build toolchain: Fabric Loom 1.19.7 / Gradle 9.8.0.
+
+Build runtime: Java 25.
