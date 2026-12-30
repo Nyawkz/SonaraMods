@@ -1,5 +1,8 @@
 name: Inspect SkinDeep Fabric source
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-skindeep-fabric.yml', 'skindeep-0.7.0-1.21.11-fabric.jar']
   workflow_dispatch:
 permissions:
   contents: read
