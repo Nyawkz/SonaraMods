@@ -46,7 +46,7 @@ public final class ServerEvents {
     private static boolean isOperatorOrConsole(CommandSourceStack source) {
         if (source.getEntity() == null) return true;
         return source.getEntity() instanceof ServerPlayer player
-            && source.getServer().getPlayerList().isOp(player.getGameProfile());
+            && source.getServer().getPlayerList().isOp(player.nameAndId());
     }
 
     private static int add(CommandSourceStack source, String nickname) {
