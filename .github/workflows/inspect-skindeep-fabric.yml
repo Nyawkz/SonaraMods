@@ -26,6 +26,21 @@ jobs:
           echo
           echo "=== mod classes ==="
           jar tf "$JAR" | grep '\.class$' | grep -vE '^(net/minecraft|org/spongepowered|com/google|kotlin|META-INF/versions)/' | head -250
+          echo "=== decompile SkinDeep control/network classes ==="
+          curl -fsSL https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar -o /tmp/cfr.jar
+          java -jar /tmp/cfr.jar "$JAR" --outputdir /tmp/skindeep-src --silent true
+          for f in \
+            fr/skindeep/client/KeyBindings.java \
+            fr/skindeep/client/ClientEvents.java \
+            fr/skindeep/client/SkinDeepClient.java \
+            fr/skindeep/network/SkinDeepNetwork.java \
+            fr/skindeep/platform/fabric/FabricNetwork.java \
+            fr/skindeep/platform/fabric/SkinDeepFabric.java \
+            fr/skindeep/platform/fabric/SkinDeepFabricClient.java \
+            fr/skindeep/server/ServerEvents.java \
+            fr/skindeep/server/Commands.java; do
+            if [[ -f "/tmp/skindeep-src/$f" ]]; then echo "--- $f"; sed -n '1,260p' "/tmp/skindeep-src/$f"; fi
+          done
           echo "=== mixin configs ==="
           jar tf "$JAR" | grep -E 'mixins.*\.json$' | while read f; do echo "--- $f"; unzip -p "$JAR" "$f"; done
           echo "=== package listing ==="
