@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="skindeeprestricted"
+version="1.0.0"
+displayName="SkinDeep Restricted"
+authors="Sonara"
+description='''
+Restricts Skin Deep controls for configured player UUIDs while preserving visual synchronization.
+'''
+displayTest="MATCH_VERSION"
+
+[[mixins]]
+config="skindeeprestricted.mixins.json"
+
+[[dependencies.skindeeprestricted]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.3.0.119,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.skindeeprestricted]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.3]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.skindeeprestricted]]
+    modId="skindeep"
+    type="required"
+    versionRange="[0.7.0,)"
+    ordering="AFTER"
+    side="BOTH"

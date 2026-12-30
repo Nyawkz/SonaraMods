@@ -1,7 +1,8 @@
 pluginManagement { repositories { gradlePluginPortal() } }
 plugins { id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0' }
 rootProject.name = 'SonaraMods'
-include ':starfps', ':perspective', ':arcanecombat'
+include ':starfps', ':perspective', ':arcanecombat', ':skindeeprestricted'
 project(':starfps').projectDir = file('starfps')
 project(':perspective').projectDir = file('perspective')
 project(':arcanecombat').projectDir = file('arcanecombat')
+project(':skindeeprestricted').projectDir = file('skindeeprestricted')

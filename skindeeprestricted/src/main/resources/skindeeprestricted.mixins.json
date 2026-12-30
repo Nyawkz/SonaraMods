@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.sonara.skindeeprestricted.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["SkinDeepNetworkMixin", "CommandsMixin"],
+  "client": ["client.KeyMappingMixin", "client.MinecraftMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

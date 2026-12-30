@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Detect changed components
         id: changes
         shell: bash
@@ -34,13 +34,14 @@ jobs:
             if [[ "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="$(git rev-parse HEAD^ 2>/dev/null || true)"; fi
           fi
           if [[ -n "$BASE" ]]; then CHANGED="$(git diff --name-only "$BASE" "$GITHUB_SHA")"; else CHANGED="$(git ls-files)"; fi
-          arcane=false; starfps=false; perspective=false; stargaze=false
+          arcane=false; starfps=false; perspective=false; stargaze=false; skindeeprestricted=false
           while IFS= read -r path; do
             case "$path" in
               arcanecombat/*) arcane=true ;;
               starfps/*) starfps=true ;;
               perspective/*) perspective=true ;;
               stargaze/*) stargaze=true ;;
+              skindeeprestricted/*) skindeeprestricted=true ;;
               gradle.properties)
                 DIFF="$(git diff -U0 "$BASE" "$GITHUB_SHA" -- gradle.properties || true)"
                 grep -qE '^\+arcanecombat_version=' <<< "$DIFF" && arcane=true || true
@@ -55,9 +56,10 @@ jobs:
           echo "starfps=$starfps" >> "$GITHUB_OUTPUT"
           echo "perspective=$perspective" >> "$GITHUB_OUTPUT"
           echo "stargaze=$stargaze" >> "$GITHUB_OUTPUT"
-          printf 'Changed components: Arcane=%s StarFPS=%s Perspective=%s Stargaze=%s\n' "$arcane" "$starfps" "$perspective" "$stargaze"
+          echo "skindeeprestricted=$skindeeprestricted" >> "$GITHUB_OUTPUT"
+          printf 'Changed components: Arcane=%s StarFPS=%s Perspective=%s Stargaze=%s SkinDeepRestricted=%s\n' "$arcane" "$starfps" "$perspective" "$stargaze" "$skindeeprestricted"
       - name: Build only changed NeoForge mods
-        if: steps.changes.outputs.arcane == 'true' || steps.changes.outputs.starfps == 'true' || steps.changes.outputs.perspective == 'true'
+        if: steps.changes.outputs.arcane == 'true' || steps.changes.outputs.starfps == 'true' || steps.changes.outputs.perspective == 'true' || steps.changes.outputs.skindeeprestricted == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -65,6 +67,7 @@ jobs:
           [[ "${{ steps.changes.outputs.arcane }}" == "true" ]] && TASKS+=(":arcanecombat:build")
           [[ "${{ steps.changes.outputs.starfps }}" == "true" ]] && TASKS+=(":starfps:build")
           [[ "${{ steps.changes.outputs.perspective }}" == "true" ]] && TASKS+=(":perspective:build")
+          [[ "${{ steps.changes.outputs.skindeeprestricted }}" == "true" ]] && TASKS+=(":skindeeprestricted:build")
           ./gradlew --no-daemon clean "${TASKS[@]}"
       - name: Verify and stage changed components
         id: stage
@@ -74,6 +77,7 @@ jobs:
           STARFPS: ${{ steps.changes.outputs.starfps }}
           PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
           STARGAZE: ${{ steps.changes.outputs.stargaze }}
+          SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
         run: |
           set -euo pipefail
           mkdir -p release
@@ -102,6 +106,14 @@ jobs:
             (cd /tmp/stargaze-package && zip -qr "$GITHUB_WORKSPACE/release/stargaze-easy-gpu-shader-$VERSION.zip" .)
             unzip -t "release/stargaze-easy-gpu-shader-$VERSION.zip"
           fi
+          if [[ "$SKINDEEPRESTRICTED" == "true" ]]; then
+            JAR="$(find skindeeprestricted/build/libs -maxdepth 1 -type f -name 'skindeep-restricted-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+            test -s "$JAR"
+            jar tf "$JAR" | grep -Fxq 'META-INF/neoforge.mods.toml'
+            jar tf "$JAR" | grep -Fxq 'dev/sonara/skindeeprestricted/SkinDeepRestricted.class'
+            jar tf "$JAR" | grep -Fxq 'skindeeprestricted.mixins.json'
+            cp "$JAR" release/
+          fi
           if [[ -z "$(find release -maxdepth 1 -type f -print -quit)" ]]; then echo "has_assets=false" >> "$GITHUB_OUTPUT"; echo "No components changed; no release will be created."
           else echo "has_assets=true" >> "$GITHUB_OUTPUT"; fi
       - name: Publish release
@@ -112,6 +124,7 @@ jobs:
           STARFPS: ${{ steps.changes.outputs.starfps }}
           PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
           STARGAZE: ${{ steps.changes.outputs.stargaze }}
+          SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
         shell: bash
         run: |
           set -euo pipefail
@@ -119,7 +132,7 @@ jobs:
           [[ "$ARCANE" == "true" ]] && NOTES+=$'\n- Arcane Combat: fixed rune persistence, inventory grid and direct per-spell item models'
           [[ "$STARFPS" == "true" ]] && NOTES+=$'\n- StarFPS: updated in this release'
           [[ "$PERSPECTIVE" == "true" ]] && NOTES+=$'\n- Perspective: updated in this release'
-          [[ "$STARGAZE" == "true" ]] && NOTES+=$'\n- Stargaze: stronger cinematic grade, cave shadow recovery and separate day/night color treatment'
+          [[ "$STARGAZE" == "true" ]] && NOTES+=
           NOTES+=$'\n\nOnly components changed in this commit are attached.'
           gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
           gh release upload "$RELEASE_TAG" release/* --clobber
@@ -131,6 +144,95 @@ jobs:
           STARFPS: ${{ steps.changes.outputs.starfps }}
           PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
           STARGAZE: ${{ steps.changes.outputs.stargaze }}
+          SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")"
+          ASSETS='[]'
+          add_asset() {
+            local id="$1" file="$2" destination="$3" digest asset_id
+            digest="$(sha256sum "release/$file" | cut -d' ' -f1)"
+            asset_id="$(jq -r --arg name "$file" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+            test -n "$asset_id" && test "$asset_id" != "null"
+            ASSETS="$(jq --arg id "$id" --arg name "$file" --arg destination "$destination" --arg sha "$digest" --argjson asset_id "$asset_id" '. + [{id:$id,name:$name,destination:$destination,sha256:$sha,asset_id:$asset_id}]' <<< "$ASSETS")"
+          }
+          if [[ "$ARCANE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'arcane-combat-*.jar' | head -n 1)")"; add_asset arcane-combat "$FILE" mods; fi
+          if [[ "$STARFPS" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'starfps-*.jar' | head -n 1)")"; add_asset starfps "$FILE" mods; fi
+          if [[ "$PERSPECTIVE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'perspective-*.jar' | head -n 1)")"; add_asset perspective "$FILE" mods; fi
+          if [[ "$STARGAZE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'stargaze-easy-gpu-shader-*.zip' | head -n 1)")"; add_asset stargaze-easy-gpu-shader "$FILE" shaderpacks; fi
+          if [[ "$SKINDEEPRESTRICTED" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'skindeep-restricted-*.jar' | head -n 1)")"; add_asset skindeep-restricted "$FILE" mods; fi
+          jq -n --arg release "$RELEASE_TAG" --argjson assets "$ASSETS" '{schema:1,release:$release,assets:$assets}' > release/manifest.json
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null
+          gh release upload "$RELEASE_TAG" release/manifest.json --clobber
+      - name: Verify published release
+        if: steps.stage.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
+          for file in release/*; do name="$(basename "$file")"; grep -Fxq "$name" /tmp/release-assets.txt; done
+          grep -Fxq 'manifest.json' /tmp/release-assets.txt
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null
+\n- Stargaze: stronger cinematic grade, cave shadow recovery and separate day/night color treatment'
+          [[ "$SKINDEEPRESTRICTED" == "true" ]] && NOTES+=
+          NOTES+=$'\n\nOnly components changed in this commit are attached.'
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
+          gh release upload "$RELEASE_TAG" release/* --clobber
+      - name: Generate updater manifest
+        if: steps.stage.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCANE: ${{ steps.changes.outputs.arcane }}
+          STARFPS: ${{ steps.changes.outputs.starfps }}
+          PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
+          STARGAZE: ${{ steps.changes.outputs.stargaze }}
+          SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")"
+          ASSETS='[]'
+          add_asset() {
+            local id="$1" file="$2" destination="$3" digest asset_id
+            digest="$(sha256sum "release/$file" | cut -d' ' -f1)"
+            asset_id="$(jq -r --arg name "$file" '.assets[] | select(.name == $name) | .id' <<< "$RELEASE_JSON")"
+            test -n "$asset_id" && test "$asset_id" != "null"
+            ASSETS="$(jq --arg id "$id" --arg name "$file" --arg destination "$destination" --arg sha "$digest" --argjson asset_id "$asset_id" '. + [{id:$id,name:$name,destination:$destination,sha256:$sha,asset_id:$asset_id}]' <<< "$ASSETS")"
+          }
+          if [[ "$ARCANE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'arcane-combat-*.jar' | head -n 1)")"; add_asset arcane-combat "$FILE" mods; fi
+          if [[ "$STARFPS" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'starfps-*.jar' | head -n 1)")"; add_asset starfps "$FILE" mods; fi
+          if [[ "$PERSPECTIVE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'perspective-*.jar' | head -n 1)")"; add_asset perspective "$FILE" mods; fi
+          if [[ "$STARGAZE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'stargaze-easy-gpu-shader-*.zip' | head -n 1)")"; add_asset stargaze-easy-gpu-shader "$FILE" shaderpacks; fi
+          jq -n --arg release "$RELEASE_TAG" --argjson assets "$ASSETS" '{schema:1,release:$release,assets:$assets}' > release/manifest.json
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null
+          gh release upload "$RELEASE_TAG" release/manifest.json --clobber
+      - name: Verify published release
+        if: steps.stage.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
+          for file in release/*; do name="$(basename "$file")"; grep -Fxq "$name" /tmp/release-assets.txt; done
+          grep -Fxq 'manifest.json' /tmp/release-assets.txt
+          jq -e '.assets | length > 0' release/manifest.json >/dev/null
+\n- SkinDeep Restricted: Minecraft 26.3 / NeoForge 26.3.0.119; disables controls for configured UUIDs while preserving visual sync'
+          NOTES+=$'\n\nOnly components changed in this commit are attached.'
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
+          gh release upload "$RELEASE_TAG" release/* --clobber
+      - name: Generate updater manifest
+        if: steps.stage.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCANE: ${{ steps.changes.outputs.arcane }}
+          STARFPS: ${{ steps.changes.outputs.starfps }}
+          PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
+          STARGAZE: ${{ steps.changes.outputs.stargaze }}
+          SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
         shell: bash
         run: |
           set -euo pipefail
