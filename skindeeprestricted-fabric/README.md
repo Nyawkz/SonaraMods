@@ -29,3 +29,5 @@ Changes are saved immediately and synchronized to all connected clients. Editing
 Restricted players continue receiving Skin Deep state and visual synchronization. Their Skin Deep key mappings, Skin Deep GUI screens, serverbound Skin Deep ability payloads and `/skindeep` commands are blocked. Normal Minecraft input, unrelated commands, rendering, particles, animations, disguises and other visual effects remain enabled.
 
 The addon does not bundle or redistribute Skin Deep.
+
+Cloud build toolchain: Fabric Loom 1.19.7 / Gradle 9.8.0.
