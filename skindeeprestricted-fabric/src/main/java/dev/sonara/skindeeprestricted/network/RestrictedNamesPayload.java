@@ -3,14 +3,14 @@ package dev.sonara.skindeeprestricted.network;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public record RestrictedNamesPayload(List<String> names) implements CustomPacketPayload {
     public static final Type<RestrictedNamesPayload> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath("skindeeprestricted", "restricted_names"));
+        new Type<>(Identifier.fromNamespaceAndPath("skindeeprestricted", "restricted_names"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RestrictedNamesPayload> STREAM_CODEC =
         StreamCodec.of(
