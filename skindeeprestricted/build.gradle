@@ -1,0 +1,23 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+version = '1.0.0'
+group = 'dev.sonara.skindeeprestricted'
+base { archivesName = 'skindeep-restricted' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+neoForge {
+    version = '26.3.0.119'
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods { skindeeprestricted { sourceSet(sourceSets.main) } }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+tasks.named('jar', Jar).configure {
+    manifest { attributes(['Implementation-Title': 'SkinDeep Restricted', 'Implementation-Version': project.version]) }
+}
