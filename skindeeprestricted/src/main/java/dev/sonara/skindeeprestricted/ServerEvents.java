@@ -2,8 +2,10 @@ package dev.sonara.skindeeprestricted;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.sonara.skindeeprestricted.network.RestrictedNamesPayload;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.io.IOException;
 import java.util.stream.Collectors;
 
-@EventBusSubscriber(modid = SkinDeepRestricted.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = SkinDeepRestricted.MOD_ID)
 public final class ServerEvents {
     private ServerEvents() {}
 
@@ -22,7 +24,7 @@ public final class ServerEvents {
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
             Commands.literal("skindeeprestricted")
-                .requires(source -> source.hasPermission(2))
+                .requires(ServerEvents::isOperatorOrConsole)
                 .then(Commands.literal("add")
                     .then(Commands.argument("nickname", StringArgumentType.word())
                         .executes(context -> add(context.getSource(), StringArgumentType.getString(context, "nickname")))))
@@ -38,12 +40,16 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            sync(player);
-        }
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
     }
 
-    private static int add(net.minecraft.commands.CommandSourceStack source, String nickname) {
+    private static boolean isOperatorOrConsole(CommandSourceStack source) {
+        if (source.getEntity() == null) return true;
+        return source.getEntity() instanceof ServerPlayer player
+            && source.getServer().getPlayerList().isOp(player.getGameProfile());
+    }
+
+    private static int add(CommandSourceStack source, String nickname) {
         try {
             boolean changed = RestrictedPlayers.addServerName(nickname);
             if (!changed) {
@@ -62,7 +68,7 @@ public final class ServerEvents {
         }
     }
 
-    private static int remove(net.minecraft.commands.CommandSourceStack source, String nickname) {
+    private static int remove(CommandSourceStack source, String nickname) {
         try {
             boolean changed = RestrictedPlayers.removeServerName(nickname);
             if (!changed) {
@@ -81,7 +87,7 @@ public final class ServerEvents {
         }
     }
 
-    private static int list(net.minecraft.commands.CommandSourceStack source) {
+    private static int list(CommandSourceStack source) {
         String names = RestrictedPlayers.getServerNames().stream().sorted().collect(Collectors.joining(", "));
         source.sendSuccess(() -> Component.literal(
             names.isEmpty() ? "Restricted players: none." : "Restricted players: " + names
@@ -89,7 +95,7 @@ public final class ServerEvents {
         return RestrictedPlayers.getServerNames().size();
     }
 
-    private static int reload(net.minecraft.commands.CommandSourceStack source) {
+    private static int reload(CommandSourceStack source) {
         try {
             var names = RestrictedPlayers.reloadServerNames();
             syncAll(source.getServer());
@@ -103,7 +109,7 @@ public final class ServerEvents {
         }
     }
 
-    private static void syncAll(net.minecraft.server.MinecraftServer server) {
+    private static void syncAll(MinecraftServer server) {
         RestrictedNamesPayload payload = new RestrictedNamesPayload(
             RestrictedPlayers.getServerNames().stream().sorted().toList()
         );
