@@ -33,3 +33,5 @@ The addon does not bundle or redistribute Skin Deep.
 Cloud build toolchain: Fabric Loom 1.19.7 / Gradle 9.8.0.
 
 Build runtime: Java 25.
+
+Permission and payload mixin fixes included.
