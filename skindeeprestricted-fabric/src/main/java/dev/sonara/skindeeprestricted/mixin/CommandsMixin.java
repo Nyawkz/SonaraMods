@@ -16,7 +16,7 @@ import java.util.Locale;
 
 @Mixin(Commands.class)
 public abstract class CommandsMixin {
-    @Inject(method = "performCommand", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "method_9249", at = @At("HEAD"), cancellable = true, remap = false)
     private void skindeeprestricted$denySkinDeepCommands(
         ParseResults<CommandSourceStack> parseResults, String command,
         CallbackInfoReturnable<Integer> cir
