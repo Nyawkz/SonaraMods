@@ -20,8 +20,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
       - name: Build Fabric addon
-        run: ./gradlew -p skindeeprestricted-fabric --no-daemon clean build
+        run: gradle -p skindeeprestricted-fabric --no-daemon clean build
       - name: Verify JAR
         id: verify
         shell: bash
