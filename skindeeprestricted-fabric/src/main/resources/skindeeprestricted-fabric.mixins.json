@@ -3,6 +3,7 @@
   "minVersion": "0.8.7",
   "package": "dev.sonara.skindeeprestricted.mixin",
   "compatibilityLevel": "JAVA_21",
+  "refmap": "skindeeprestricted-fabric.refmap.json",
   "mixins": [
     "SkinDeepNetworkMixin",
     "CommandsMixin"
