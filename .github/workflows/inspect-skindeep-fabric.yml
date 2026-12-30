@@ -1,0 +1,29 @@
+name: Inspect SkinDeep Fabric source
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Inspect source JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="skindeep-0.7.0-1.21.11-fabric.jar"
+          test -s "$JAR"
+          echo "=== fabric.mod.json ==="
+          unzip -p "$JAR" fabric.mod.json
+          echo
+          echo "=== mod classes ==="
+          jar tf "$JAR" | grep '\.class$' | grep -vE '^(net/minecraft|org/spongepowered|com/google|kotlin|META-INF/versions)/' | head -250
+          echo "=== mixin configs ==="
+          jar tf "$JAR" | grep -E 'mixins.*\.json$' | while read f; do echo "--- $f"; unzip -p "$JAR" "$f"; done
+          echo "=== package listing ==="
+          jar tf "$JAR" | grep '\.class$' | cut -d/ -f1-3 | sort -u
