@@ -1,0 +1,61 @@
+name: Build and publish SkinDeep Restricted Fabric
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skindeeprestricted-fabric/**'
+      - '.github/workflows/build-skindeep-fabric.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: skindeep-restricted-fabric-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Fabric addon
+        run: ./gradlew -p skindeeprestricted-fabric --no-daemon clean build
+      - name: Verify JAR
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="$(find skindeeprestricted-fabric/build/libs -maxdepth 1 -type f -name 'skindeep-restricted-fabric-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' | head -n 1)"
+          test -s "$JAR"
+          jar tf "$JAR" > /tmp/jar-list.txt
+          grep -Fxq 'fabric.mod.json' /tmp/jar-list.txt
+          grep -Fxq 'skindeeprestricted-fabric.mixins.json' /tmp/jar-list.txt
+          grep -Fxq 'dev/sonara/skindeeprestricted/SkinDeepRestrictedFabric.class' /tmp/jar-list.txt
+          grep -Fxq 'dev/sonara/skindeeprestricted/mixin/SkinDeepNetworkMixin.class' /tmp/jar-list.txt
+          grep -Fxq 'dev/sonara/skindeeprestricted/mixin/client/KeyMappingMixin.class' /tmp/jar-list.txt
+          unzip -p "$JAR" fabric.mod.json | grep -q '"minecraft": "~1.21.11"'
+          mkdir -p release
+          cp "$JAR" release/
+          echo "jar=$(basename "$JAR")" >> "$GITHUB_OUTPUT"
+      - name: Publish dedicated release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="skindeep-fabric-v1.2.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.jar --clobber
+          else
+            gh release create "$TAG" release/*.jar \
+              --title "SkinDeep Restricted Fabric 1.2.0" \
+              --notes "Fabric port for Minecraft 1.21.11 and Fabric Loader 0.20.1. Requires Skin Deep 0.7.0 and Fabric API. This release contains only the SkinDeep Restricted Fabric addon."
+          fi
+      - name: Verify release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view skindeep-fabric-v1.2.0 --json assets --jq '.assets[].name' | grep -Fxq "$(basename release/*.jar)"
