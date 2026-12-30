@@ -17,6 +17,6 @@ public abstract class SkinDeepNetworkMixin {
     private static void skindeeprestricted$denyServerboundControls(
         ServerPlayer player, @Coerce Object payload, CallbackInfo ci
     ) {
-        if (RestrictedPlayers.isServerRestricted(player.getGameProfile().getName())) ci.cancel();
+        if (RestrictedPlayers.isServerRestricted(player.getGameProfile().name())) ci.cancel();
     }
 }

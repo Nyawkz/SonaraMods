@@ -23,7 +23,7 @@ public abstract class CommandsMixin {
     ) {
         if (parseResults == null || command == null) return;
         if (parseResults.getContext().getSource().getEntity() instanceof ServerPlayer player
-            && RestrictedPlayers.isServerRestricted(player.getGameProfile().getName())
+            && RestrictedPlayers.isServerRestricted(player.getGameProfile().name())
             && containsSkinDeepRoot(command)) {
             player.sendSystemMessage(Component.literal("Skin Deep controls are disabled for this player."));
             cir.setReturnValue(0);

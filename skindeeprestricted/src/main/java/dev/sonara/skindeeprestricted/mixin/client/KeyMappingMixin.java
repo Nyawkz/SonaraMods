@@ -28,7 +28,7 @@ public abstract class KeyMappingMixin {
     private boolean skindeeprestricted$isRestricted() {
         Minecraft minecraft = Minecraft.getInstance();
         return minecraft.player != null
-            && RestrictedPlayers.isClientRestricted(minecraft.player.getGameProfile().getName());
+            && RestrictedPlayers.isClientRestricted(minecraft.player.getGameProfile().name());
     }
 
     @Unique
