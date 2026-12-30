@@ -1,16 +1,16 @@
 package dev.sonara.skindeeprestricted;
 
 import dev.sonara.skindeeprestricted.network.NetworkHandler;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLJavaModLoadingContext;
-import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(SkinDeepRestricted.MOD_ID)
 public final class SkinDeepRestricted {
     public static final String MOD_ID = "skindeeprestricted";
 
-    public SkinDeepRestricted(FMLJavaModLoadingContext context) {
+    public SkinDeepRestricted(IEventBus modEventBus, ModContainer modContainer) {
         RestrictedPlayers.load();
-        context.getModEventBus().addListener(NetworkHandler::register);
+        modEventBus.addListener(NetworkHandler::register);
     }
 }
