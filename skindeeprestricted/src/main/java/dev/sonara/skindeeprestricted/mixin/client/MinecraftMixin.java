@@ -1,4 +1,5 @@
 package dev.sonara.skindeeprestricted.mixin.client;
+
 import dev.sonara.skindeeprestricted.RestrictedPlayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +14,7 @@ public abstract class MinecraftMixin {
     private void skindeeprestricted$denySkinDeepScreens(Screen screen, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null
-            && RestrictedPlayers.isRestricted(minecraft.player.getUUID())
+            && RestrictedPlayers.isClientRestricted(minecraft.player.getGameProfile().getName())
             && screen != null
             && screen.getClass().getName().startsWith("fr.skindeep.client.gui.")) {
             ci.cancel();

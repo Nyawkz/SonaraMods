@@ -1,4 +1,5 @@
 package dev.sonara.skindeeprestricted.mixin;
+
 import dev.sonara.skindeeprestricted.RestrictedPlayers;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,6 @@ public abstract class SkinDeepNetworkMixin {
     private static void skindeeprestricted$denyServerboundControls(
         ServerPlayer player, @Coerce Object payload, CallbackInfo ci
     ) {
-        if (RestrictedPlayers.isRestricted(player.getUUID())) ci.cancel();
+        if (RestrictedPlayers.isServerRestricted(player.getGameProfile().getName())) ci.cancel();
     }
 }

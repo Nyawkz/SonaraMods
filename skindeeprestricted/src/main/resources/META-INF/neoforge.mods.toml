@@ -4,11 +4,11 @@ license="MIT"
 
 [[mods]]
 modId="skindeeprestricted"
-version="1.0.0"
+version="1.1.0"
 displayName="SkinDeep Restricted"
 authors="Sonara"
 description='''
-Restricts Skin Deep controls for configured player UUIDs while preserving visual synchronization.
+Restricts Skin Deep controls by Minecraft nickname, supports live in-game management and synchronizes restrictions to clients while preserving visual synchronization.
 '''
 displayTest="MATCH_VERSION"
 
