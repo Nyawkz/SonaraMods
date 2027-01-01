@@ -1,0 +1,293 @@
+package dev.sonara.startrack;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+
+@Mod(Startrack.MOD_ID)
+public final class Startrack {
+    public static final String MOD_ID = "startrack";
+    public Startrack() {}
+}
+
+enum Category { COMBAT, VISUALS, BUILD, PLAYER, WORLD, MISC }
+
+enum ModuleId {
+    XRAY("Xray", Category.VISUALS, GLFW.GLFW_KEY_X),
+    ESP("ESP", Category.VISUALS, GLFW.GLFW_KEY_J),
+    TRAJECTORY("Trajectory", Category.VISUALS, GLFW.GLFW_KEY_G),
+    FREECAM("FreeCam", Category.VISUALS, GLFW.GLFW_KEY_V),
+    FULLBRIGHT("FullBright", Category.VISUALS, GLFW.GLFW_KEY_B),
+    KILL_LEGIT("KillLegit", Category.COMBAT, GLFW.GLFW_KEY_R),
+    AUTO_CLICK("AutoClick", Category.COMBAT, GLFW.GLFW_KEY_C),
+    DRAG_CLICK("DragClick", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
+    BEDROCK_BUILD("BedrockBuild", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
+    AIR_PLACE("AirPlace", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
+    SORT_FEATURES("SortFeatures", Category.PLAYER, GLFW.GLFW_KEY_UNKNOWN),
+    PANIC("Panic", Category.MISC, GLFW.GLFW_KEY_UNKNOWN);
+
+    final String title;
+    final Category category;
+    final int defaultKey;
+    boolean enabled;
+    int key;
+    ModuleId(String title, Category category, int key) {
+        this.title = title; this.category = category; this.defaultKey = key; this.key = key;
+    }
+}
+
+final class StartrackState {
+    static final Minecraft MC = Minecraft.getInstance();
+    static final EnumMap<ModuleId, KeyMapping> BINDS = new EnumMap<>(ModuleId.class);
+    static boolean menuOpen;
+    static int clickDelay;
+    static float savedGamma = -1;
+    static boolean panic;
+    static int selectedCategory;
+    static final Category[] CATEGORIES = Category.values();
+    static final Path CONFIG = FMLPaths.CONFIGDIR.get().resolve("startrack").resolve("modules.properties");
+
+    private StartrackState() {}
+
+    static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(OPEN);
+        for (ModuleId m : ModuleId.values()) {
+            KeyMapping mapping = new KeyMapping("key.startrack." + m.name().toLowerCase(Locale.ROOT),
+                    InputConstants.Type.KEYSYM, m.defaultKey, "key.categories.startrack");
+            BINDS.put(m, mapping);
+            event.register(mapping);
+        }
+    }
+
+    static final KeyMapping OPEN = new KeyMapping("key.startrack.open", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.startrack");
+
+    static void load() {
+        try {
+            Files.createDirectories(CONFIG.getParent());
+            if (!Files.exists(CONFIG)) return;
+            Properties p = new Properties();
+            try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in); }
+            for (ModuleId m : ModuleId.values()) {
+                m.enabled = Boolean.parseBoolean(p.getProperty(m.name() + ".enabled", "false"));
+                m.key = Integer.parseInt(p.getProperty(m.name() + ".key", Integer.toString(m.defaultKey)));
+                KeyMapping k = BINDS.get(m);
+                if (k != null && m.key != GLFW.GLFW_KEY_UNKNOWN)
+                    k.setKey(InputConstants.Type.KEYSYM.getOrCreate(m.key));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    static void save() {
+        try {
+            Files.createDirectories(CONFIG.getParent());
+            Properties p = new Properties();
+            for (ModuleId m : ModuleId.values()) {
+                p.setProperty(m.name() + ".enabled", Boolean.toString(m.enabled));
+                p.setProperty(m.name() + ".key", Integer.toString(m.key));
+            }
+            try (OutputStream out = Files.newOutputStream(CONFIG)) { p.store(out, "Startrack module settings"); }
+            MC.options.save();
+        } catch (IOException ignored) {}
+    }
+
+    static void toggle(ModuleId m) {
+        if (m == ModuleId.PANIC) { panic(); return; }
+        m.enabled = !m.enabled;
+        if (m == ModuleId.FULLBRIGHT) updateGamma();
+        save();
+    }
+
+    static void panic() {
+        for (ModuleId m : ModuleId.values()) m.enabled = false;
+        menuOpen = false;
+        panic = true;
+        updateGamma();
+        save();
+        if (MC.screen instanceof StartrackScreen) MC.setScreen(null);
+    }
+
+    static void updateGamma() {
+        if (MC.options == null) return;
+        if (ModuleId.FULLBRIGHT.enabled) {
+            if (savedGamma < 0) savedGamma = MC.options.gamma().get();
+            MC.options.gamma().set(16.0);
+        } else if (savedGamma >= 0) {
+            MC.options.gamma().set(savedGamma);
+            savedGamma = -1;
+        }
+    }
+
+    static void tick() {
+        if (MC.player == null || MC.level == null) return;
+        while (OPEN.consumeClick()) {
+            if (MC.screen == null) MC.setScreen(new StartrackScreen());
+            else if (MC.screen instanceof StartrackScreen) MC.setScreen(null);
+        }
+        for (ModuleId m : ModuleId.values()) {
+            KeyMapping key = BINDS.get(m);
+            if (key != null) while (key.consumeClick()) toggle(m);
+        }
+        if (ModuleId.AUTO_CLICK.enabled && MC.options.keyAttack.isDown()) {
+            if (++clickDelay >= 3) {
+                clickDelay = 0;
+                if (MC.player.getAttackStrengthScale(0.0F) >= 1.0F && MC.hitResult != null)
+                    MC.gameMode.attack(MC.player, MC.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() : null);
+            }
+        } else clickDelay = 0;
+
+        if (ModuleId.KILL_LEGIT.enabled) runKillLegit();
+        updateGamma();
+    }
+
+    private static void runKillLegit() {
+        Player player = MC.player;
+        LivingEntity target = null;
+        double best = 4.5 * 4.5;
+        for (var entity : MC.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity living) || living == player || !living.isAlive() || living.isInvisible()) continue;
+            if (living instanceof Player) continue;
+            double distance = player.distanceToSqr(living);
+            if (distance < best && player.hasLineOfSight(living)) { best = distance; target = living; }
+        }
+        if (target == null) return;
+        double dx = target.getX() - player.getX();
+        double dz = target.getZ() - player.getZ();
+        double dy = target.getEyeY() - player.getEyeY();
+        float wantedYaw = (float)(Mth.atan2(dz, dx) * (180F / Math.PI)) - 90F;
+        float wantedPitch = (float)(-(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180F / Math.PI)));
+        player.setYRot(player.getYRot() + Mth.clamp(Mth.wrapDegrees(wantedYaw - player.getYRot()), -7.0F, 7.0F));
+        player.setXRot(player.getXRot() + Mth.clamp(wantedPitch - player.getXRot(), -5.0F, 5.0F));
+        player.setYHeadRot(player.getYRot());
+        if (player.getAttackStrengthScale(0.0F) >= 1.0F && best < 3.2 * 3.2)
+            MC.gameMode.attack(player, target);
+    }
+}
+
+@EventBusSubscriber(modid = Startrack.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+final class StartrackModEvents {
+    private StartrackModEvents() {}
+    @SubscribeEvent static void keys(RegisterKeyMappingsEvent event) { StartrackState.registerKeys(event); }
+}
+
+@EventBusSubscriber(modid = Startrack.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+final class StartrackClientEvents {
+    private StartrackClientEvents() {}
+    @SubscribeEvent static void tick(ClientTickEvent.Post event) { StartrackState.tick(); }
+    @SubscribeEvent static void hud(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || StartrackState.panic) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int y = 8;
+        for (ModuleId m : ModuleId.values()) {
+            if (m.enabled && m != ModuleId.PANIC && m != ModuleId.SORT_FEATURES) {
+                String line = "§b" + m.title;
+                g.drawString(mc.font, line, 8, y, 0xFFFFFF, true);
+                y += 11;
+            }
+        }
+        if (ModuleId.ESP.enabled) {
+            int count = 0;
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof LivingEntity living && living != mc.player && living.isAlive()
+                        && mc.player.distanceToSqr(living) < 48 * 48 && count < 8) {
+                    String name = living.hasCustomName() ? living.getCustomName().getString() : living.getType().getDescription().getString();
+                    int distance = (int) mc.player.distanceTo(living);
+                    int color = living.isInvisible() ? 0xFFAA55 : distance < 8 ? 0xFF5555 : distance < 24 ? 0xFFFF55 : 0x55FF77;
+                    g.drawString(mc.font, name + "  " + distance + "m", 8, y, color, true);
+                    y += 10; count++;
+                }
+            }
+        }
+    }
+}
+
+final class StartrackScreen extends Screen {
+    private int tab;
+    private ModuleId listening;
+    private final Map<ModuleId, Integer> scrollRows = new EnumMap<>(ModuleId.class);
+
+    StartrackScreen() { super(Component.literal("Startrack")); }
+
+    @Override protected void init() {
+        int left = width / 2 - 230;
+        int top = height / 2 - 145;
+        int index = 0;
+        for (Category category : Category.values()) {
+            final int id = index++;
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal(category.name()), b -> { tab = id; clearWidgets(); init(); })
+                    .bounds(left + 8, top + 32 + id * 31, 92, 25).build());
+        }
+        int row = 0;
+        for (ModuleId module : ModuleId.values()) {
+            if (module.category != Category.values()[tab]) continue;
+            final ModuleId selected = module;
+            int y = top + 36 + row++ * 35;
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal((module.enabled ? "§a● " : "§7○ ") + module.title),
+                    b -> { StartrackState.toggle(selected); clearWidgets(); init(); })
+                    .bounds(left + 116, y, 176, 26).build());
+            addRenderableWidget(net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("Bind: " + keyName(module.key)),
+                    b -> { listening = selected; b.setMessage(Component.literal("Press a key...")); })
+                    .bounds(left + 300, y, 104, 26).build());
+        }
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Panic"),
+                b -> StartrackState.panic()).bounds(left + 8, top + 257, 92, 25).build());
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Close"),
+                b -> onClose()).bounds(left + 338, top + 257, 66, 25).build());
+    }
+
+    private String keyName(int key) {
+        if (key == GLFW.GLFW_KEY_UNKNOWN) return "None";
+        return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+    }
+
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (listening != null) {
+            listening.key = keyCode == GLFW.GLFW_KEY_ESCAPE ? GLFW.GLFW_KEY_UNKNOWN : keyCode;
+            KeyMapping mapping = StartrackState.BINDS.get(listening);
+            if (mapping != null) mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(listening.key));
+            listening = null;
+            StartrackState.save();
+            clearWidgets(); init();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+        renderBackground(g, mx, my, partial);
+        int x = width / 2 - 230, y = height / 2 - 145;
+        g.fill(x, y, x + 420, y + 292, 0xF0181C26);
+        g.fill(x, y, x + 420, y + 26, 0xFF26364A);
+        g.drawString(font, "STARTRACK  /  CLIENT", x + 10, y + 9, 0xFFFFFFFF, false);
+        g.drawString(font, "Right Shift  •  Minecraft 1.21.1", x + 244, y + 9, 0xFFB7C7D8, false);
+        g.drawString(font, "Modules", x + 116, y + 29, 0xFF9BAFC3, false);
+        if (listening != null) g.drawCenteredString(font, "Press any key to bind " + listening.title, width / 2, y + 238, 0xFFFFFF55);
+        super.render(g, mx, my, partial);
+    }
+
+    @Override public void onClose() { StartrackState.menuOpen = false; super.onClose(); }
+    @Override public boolean isPauseScreen() { return false; }
+}

@@ -1,0 +1,12 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.152' }
+version = startrack_version
+group = startrack_mod_group
+base { archivesName = 'startrack' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+ version = neo_version
+ parchment { mappingsVersion = parchment_mappings_version; minecraftVersion = parchment_minecraft_version }
+ runs { client { client() } }
+ mods { startrack { sourceSet(sourceSets.main) } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
