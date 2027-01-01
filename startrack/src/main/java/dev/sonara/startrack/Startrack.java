@@ -130,6 +130,9 @@ final class StartrackState {
         }
     }
 
+    static boolean isXrayActive() { return ModuleId.XRAY.enabled; }
+    static int xrayOpacity() { return Math.max(0, Math.min(100, xrayOpacity)); }
+
     static boolean isXrayWhitelisted(BlockState state) {
         String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         return XRAY_WHITELIST.contains(id);
