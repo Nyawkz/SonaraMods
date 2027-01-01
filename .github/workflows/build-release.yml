@@ -34,7 +34,7 @@ jobs:
             if [[ "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="$(git rev-parse HEAD^ 2>/dev/null || true)"; fi
           fi
           if [[ -n "$BASE" ]]; then CHANGED="$(git diff --name-only "$BASE" "$GITHUB_SHA")"; else CHANGED="$(git ls-files)"; fi
-          arcane=false; starfps=false; perspective=false; stargaze=false; skindeeprestricted=false
+          arcane=false; starfps=false; perspective=false; stargaze=false; skindeeprestricted=false; startrack=false
           while IFS= read -r path; do
             case "$path" in
               arcanecombat/*) arcane=true ;;
@@ -42,6 +42,7 @@ jobs:
               perspective/*) perspective=true ;;
               stargaze/*) stargaze=true ;;
               skindeeprestricted/*) skindeeprestricted=true ;;
+              startrack/*) startrack=true ;;
               gradle.properties)
                 DIFF="$(git diff -U0 "$BASE" "$GITHUB_SHA" -- gradle.properties || true)"
                 grep -qE '^\+arcanecombat_version=' <<< "$DIFF" && arcane=true || true
@@ -58,9 +59,10 @@ jobs:
           echo "perspective=$perspective" >> "$GITHUB_OUTPUT"
           echo "stargaze=$stargaze" >> "$GITHUB_OUTPUT"
           echo "skindeeprestricted=$skindeeprestricted" >> "$GITHUB_OUTPUT"
+          echo "startrack=$startrack" >> "$GITHUB_OUTPUT"
           printf 'Changed components: Arcane=%s StarFPS=%s Perspective=%s Stargaze=%s SkinDeepRestricted=%s\n' "$arcane" "$starfps" "$perspective" "$stargaze" "$skindeeprestricted"
       - name: Build only changed NeoForge mods
-        if: steps.changes.outputs.arcane == 'true' || steps.changes.outputs.starfps == 'true' || steps.changes.outputs.perspective == 'true' || steps.changes.outputs.skindeeprestricted == 'true'
+        if: steps.changes.outputs.arcane == 'true' || steps.changes.outputs.starfps == 'true' || steps.changes.outputs.perspective == 'true' || steps.changes.outputs.skindeeprestricted == 'true' || steps.changes.outputs.startrack == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -69,6 +71,7 @@ jobs:
           [[ "${{ steps.changes.outputs.starfps }}" == "true" ]] && TASKS+=(":starfps:build")
           [[ "${{ steps.changes.outputs.perspective }}" == "true" ]] && TASKS+=(":perspective:build")
           [[ "${{ steps.changes.outputs.skindeeprestricted }}" == "true" ]] && TASKS+=(":skindeeprestricted:build")
+          [[ "${{ steps.changes.outputs.startrack }}" == "true" ]] && TASKS+=(":startrack:build")
           ./gradlew --no-daemon clean "${TASKS[@]}"
       - name: Verify and stage changed components
         id: stage
@@ -79,6 +82,7 @@ jobs:
           PERSPECTIVE: ${{ steps.changes.outputs.perspective }}
           STARGAZE: ${{ steps.changes.outputs.stargaze }}
           SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
+          STARTRACK: ${{ steps.changes.outputs.startrack }}
         run: |
           set -euo pipefail
           mkdir -p release
@@ -113,6 +117,13 @@ jobs:
             jar tf "$JAR" | grep -Fxq 'META-INF/neoforge.mods.toml'
             jar tf "$JAR" | grep -Fxq 'dev/sonara/skindeeprestricted/SkinDeepRestricted.class'
             jar tf "$JAR" | grep -Fxq 'skindeeprestricted.mixins.json'
+            cp "$JAR" release/
+          fi
+          if [[ "$STARTRACK" == "true" ]]; then
+            JAR="$(find startrack/build/libs -maxdepth 1 -type f -name 'startrack-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+            test -s "$JAR"
+            jar tf "$JAR" | grep -Fxq 'META-INF/neoforge.mods.toml'
+            jar tf "$JAR" | grep -Fxq 'dev/sonara/startrack/Startrack.class'
             cp "$JAR" release/
           fi
           if [[ -z "$(find release -maxdepth 1 -type f -print -quit)" ]]; then echo "has_assets=false" >> "$GITHUB_OUTPUT"; echo "No components changed; no release will be created."
@@ -164,6 +175,7 @@ jobs:
           if [[ "$PERSPECTIVE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'perspective-*.jar' | head -n 1)")"; add_asset perspective "$FILE" mods; fi
           if [[ "$STARGAZE" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'stargaze-easy-gpu-shader-*.zip' | head -n 1)")"; add_asset stargaze-easy-gpu-shader "$FILE" shaderpacks; fi
           if [[ "$SKINDEEPRESTRICTED" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'skindeep-restricted-*.jar' | head -n 1)")"; add_asset skindeep-restricted "$FILE" mods; fi
+          if [[ "$STARTRACK" == "true" ]]; then FILE="$(basename "$(find release -maxdepth 1 -name 'startrack-*.jar' | head -n 1)")"; add_asset startrack "$FILE" mods; fi
           jq -n --arg release "$RELEASE_TAG" --argjson assets "$ASSETS" '{schema:1,release:$release,assets:$assets}' > release/manifest.json
           jq -e '.assets | length > 0' release/manifest.json >/dev/null
           gh release upload "$RELEASE_TAG" release/manifest.json --clobber
