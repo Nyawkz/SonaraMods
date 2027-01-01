@@ -364,7 +364,7 @@ final class StartrackClientEvents {
     }
 
     @SubscribeEvent static void worldEsp(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !ModuleId.ESP.enabled) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || (!ModuleId.ESP.enabled && !ModuleId.TRAJECTORY.enabled && !ModuleId.AIR_PLACE.enabled)) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || event.getPoseStack() == null) return;
         var pose = event.getPoseStack();
@@ -397,7 +397,7 @@ final class StartrackClientEvents {
                 velocity = velocity.add(0, -gravity, 0).scale(0.99);
             }
         }
-        for (var entity : mc.level.entitiesForRendering()) {
+        if (ModuleId.ESP.enabled) for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive()) continue;
             double distance = mc.player.distanceTo(living);
             if (distance > 64.0) continue;
