@@ -1,8 +1,9 @@
-package dev.sonara.startrack;
+package dev.sonara.startrack.mixin;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.sonara.startrack.StartrackMixinBridge;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -24,7 +25,7 @@ public abstract class SectionCompilerMixin {
     @Redirect(method = "compile", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;getBlockModel(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/client/resources/model/BakedModel;"))
     private BakedModel startrack$captureBlockState(BlockRenderDispatcher dispatcher, BlockState state) {
-        StartrackState.setXrayCurrentState(state);
+        StartrackMixinBridge.setXrayCurrentState(state);
         return dispatcher.getBlockModel(state);
     }
 
@@ -32,9 +33,9 @@ public abstract class SectionCompilerMixin {
         target = "Lnet/minecraft/client/renderer/chunk/SectionCompiler;getOrBeginLayer(Ljava/util/Map;Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Lnet/minecraft/client/renderer/RenderType;)Lcom/mojang/blaze3d/vertex/BufferBuilder;"))
     private BufferBuilder startrack$useTranslucentLayer(SectionCompiler compiler, Map<RenderType, BufferBuilder> builders,
             SectionBufferBuilderPack pack, RenderType type) {
-        BlockState state = StartrackState.currentXrayState();
-        if (StartrackState.isXrayActive() && state != null && !StartrackState.isXrayWhitelisted(state)
-                && StartrackState.xrayOpacity() > 0) {
+        BlockState state = StartrackMixinBridge.currentXrayState();
+        if (StartrackMixinBridge.isXrayActive() && state != null && !StartrackMixinBridge.isXrayWhitelisted(state)
+                && StartrackMixinBridge.xrayOpacity() > 0) {
             type = RenderType.translucent();
         }
         return ((SectionCompilerAccessor) (Object) compiler).startrack$invokeGetOrBeginLayer(builders, pack, type);
@@ -44,8 +45,8 @@ public abstract class SectionCompilerMixin {
         target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBatched(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;)V"))
     private void startrack$filterBlocks(BlockRenderDispatcher renderer, BlockState state, BlockPos pos,
             BlockAndTintGetter level, PoseStack pose, VertexConsumer consumer, boolean checkSides, RandomSource random) {
-        if (StartrackState.isXrayActive() && !StartrackState.isXrayWhitelisted(state)) {
-            int opacity = StartrackState.xrayOpacity();
+        if (StartrackMixinBridge.isXrayActive() && !StartrackMixinBridge.isXrayWhitelisted(state)) {
+            int opacity = StartrackMixinBridge.xrayOpacity();
             if (opacity <= 0) return;
             VertexConsumer faded = new VertexConsumerWrapper(consumer) {
                 @Override public VertexConsumer setColor(int red, int green, int blue, int alpha) {
