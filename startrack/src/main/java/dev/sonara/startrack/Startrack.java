@@ -94,7 +94,10 @@ final class StartrackState {
             if (!Files.exists(CONFIG)) return;
             Properties p = new Properties();
             try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in); }
-            xrayOpacity = Integer.parseInt(p.getProperty("xray.opacity", "0"));\n            xrayWhitelistText = p.getProperty("xray.whitelist", xrayWhitelistText);\n            parseWhitelist();\n            for (ModuleId m : ModuleId.values()) {
+            xrayOpacity = Integer.parseInt(p.getProperty("xray.opacity", "0"));
+            xrayWhitelistText = p.getProperty("xray.whitelist", xrayWhitelistText);
+            parseWhitelist();
+            for (ModuleId m : ModuleId.values()) {
                 m.enabled = Boolean.parseBoolean(p.getProperty(m.name() + ".enabled", "false"));
                 m.key = Integer.parseInt(p.getProperty(m.name() + ".key", Integer.toString(m.defaultKey)));
                 KeyMapping k = BINDS.get(m);
@@ -119,7 +122,24 @@ final class StartrackState {
         } catch (IOException ignored) {}
     }
 
-    static void parseWhitelist() {\n        XRAY_WHITELIST.clear();\n        for (String id : xrayWhitelistText.split(",")) {\n            String normalized = id.trim().toLowerCase(Locale.ROOT);\n            if (!normalized.isEmpty()) XRAY_WHITELIST.add(normalized.contains(":") ? normalized : "minecraft:" + normalized);\n        }\n    }\n\n    static boolean isXrayWhitelisted(BlockState state) {\n        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();\n        return XRAY_WHITELIST.contains(id);\n    }\n\n    static void rebuildChunks() {\n        if (MC.levelRenderer != null) MC.levelRenderer.allChanged();\n    }\n\n    static void toggle(ModuleId m) {
+    static void parseWhitelist() {
+        XRAY_WHITELIST.clear();
+        for (String id : xrayWhitelistText.split(",")) {
+            String normalized = id.trim().toLowerCase(Locale.ROOT);
+            if (!normalized.isEmpty()) XRAY_WHITELIST.add(normalized.contains(":") ? normalized : "minecraft:" + normalized);
+        }
+    }
+
+    static boolean isXrayWhitelisted(BlockState state) {
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        return XRAY_WHITELIST.contains(id);
+    }
+
+    static void rebuildChunks() {
+        if (MC.levelRenderer != null) MC.levelRenderer.allChanged();
+    }
+
+    static void toggle(ModuleId m) {
         if (m == ModuleId.PANIC) { panic(); return; }
         m.enabled = !m.enabled;
         if (m == ModuleId.FULLBRIGHT) updateGamma();
@@ -265,7 +285,9 @@ final class StartrackScreen extends Screen {
         }
         addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Panic"),
                 b -> StartrackState.panic()).bounds(left + 8, top + 257, 92, 25).build());
-        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Xray settings"),\n                b -> Minecraft.getInstance().setScreen(new XrayConfigScreen(this))).bounds(left + 116, top + 257, 150, 25).build());\n        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Close"),
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Xray settings"),
+                b -> Minecraft.getInstance().setScreen(new XrayConfigScreen(this))).bounds(left + 116, top + 257, 150, 25).build());
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Close"),
                 b -> onClose()).bounds(left + 338, top + 257, 66, 25).build());
     }
 
