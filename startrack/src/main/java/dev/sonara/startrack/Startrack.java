@@ -7,6 +7,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +23,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.*;
@@ -62,6 +67,9 @@ final class StartrackState {
     static final EnumMap<ModuleId, KeyMapping> BINDS = new EnumMap<>(ModuleId.class);
     static boolean menuOpen;
     static int clickDelay;
+    static int dragClickDelay;
+    static final ArrayDeque<Integer> TRANSFER_QUEUE = new ArrayDeque<>();
+    static int transferMenuId = -1;
     static double savedGamma = -1;
     static boolean panic;
     static boolean loaded;
@@ -181,6 +189,14 @@ final class StartrackState {
             KeyMapping key = BINDS.get(m);
             if (key != null) while (key.consumeClick()) toggle(m);
         }
+        processTransferQueue();
+        if (ModuleId.DRAG_CLICK.enabled && MC.options.keyUse.isDown() && MC.hitResult instanceof BlockHitResult blockHit) {
+            if (++dragClickDelay >= 3) {
+                dragClickDelay = 0;
+                MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, blockHit);
+            }
+        } else dragClickDelay = 0;
+
         if (ModuleId.AUTO_CLICK.enabled && MC.options.keyAttack.isDown()) {
             if (++clickDelay >= 3) {
                 clickDelay = 0;
@@ -191,6 +207,33 @@ final class StartrackState {
 
         if (ModuleId.KILL_LEGIT.enabled) runKillLegit();
         updateGamma();
+    }
+
+    static void queueTransfer(AbstractContainerScreen<?> screen, boolean dumpToContainer) {
+        var menu = screen.getMenu();
+        int containerSlots = menu.slots.size() - 36;
+        if (containerSlots <= 0) return;
+        TRANSFER_QUEUE.clear();
+        transferMenuId = menu.containerId;
+        if (dumpToContainer) {
+            for (int i = containerSlots; i < menu.slots.size(); i++) TRANSFER_QUEUE.add(i);
+        } else {
+            for (int i = 0; i < containerSlots; i++) TRANSFER_QUEUE.add(i);
+        }
+    }
+
+    static void processTransferQueue() {
+        if (TRANSFER_QUEUE.isEmpty() || MC.player == null || MC.gameMode == null || MC.screen == null) return;
+        if (!(MC.screen instanceof AbstractContainerScreen<?> screen) || screen.getMenu().containerId != transferMenuId) {
+            TRANSFER_QUEUE.clear();
+            transferMenuId = -1;
+            return;
+        }
+        int slot = TRANSFER_QUEUE.removeFirst();
+        if (slot >= 0 && slot < screen.getMenu().slots.size()
+                && !screen.getMenu().slots.get(slot).getItem().isEmpty()) {
+            MC.gameMode.handleInventoryMouseClick(transferMenuId, slot, 0, ClickType.QUICK_MOVE, MC.player);
+        }
     }
 
     private static void runKillLegit() {
@@ -227,6 +270,18 @@ final class StartrackModEvents {
 final class StartrackClientEvents {
     private StartrackClientEvents() {}
     @SubscribeEvent static void tick(ClientTickEvent.Post event) { StartrackState.tick(); }
+    @SubscribeEvent static void containerButtons(ScreenEvent.Init.Post event) {
+        if (!ModuleId.SORT_FEATURES.enabled) return;
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
+        if (screen.getMenu().slots.size() < 45) return;
+        int x = screen.getGuiLeft() + screen.getXSize() - 92;
+        int y = Math.max(2, screen.getGuiTop() - 22);
+        event.addListener(net.minecraft.client.gui.components.Button.builder(Component.literal("Dump"),
+                b -> StartrackState.queueTransfer(screen, true)).bounds(x, y, 42, 18).build());
+        event.addListener(net.minecraft.client.gui.components.Button.builder(Component.literal("Load"),
+                b -> StartrackState.queueTransfer(screen, false)).bounds(x + 45, y, 42, 18).build());
+    }
+
     @SubscribeEvent static void hud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || StartrackState.panic) return;
