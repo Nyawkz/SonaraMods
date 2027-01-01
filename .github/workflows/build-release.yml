@@ -47,6 +47,7 @@ jobs:
                 DIFF="$(git diff -U0 "$BASE" "$GITHUB_SHA" -- gradle.properties || true)"
                 grep -qE '^\+arcanecombat_version=' <<< "$DIFF" && arcane=true || true
                 grep -qE '^\+starfps_version=' <<< "$DIFF" && starfps=true || true
+                grep -qE '^\+startrack_version=' <<< "$DIFF" && startrack=true || true
                 grep -qE '^\+perspective_version=' <<< "$DIFF" && perspective=true || true
                 if grep -qE '^\+(minecraft_version|neo_version|parchment_)' <<< "$DIFF"; then arcane=true; starfps=true; perspective=true; fi
                 ;;

@@ -112,7 +112,7 @@ final class StartrackState {
                 m.enabled = Boolean.parseBoolean(p.getProperty(m.name() + ".enabled", "false"));
                 m.key = Integer.parseInt(p.getProperty(m.name() + ".key", Integer.toString(m.defaultKey)));
                 KeyMapping k = BINDS.get(m);
-                if (k != null && m.key != GLFW.GLFW_KEY_UNKNOWN)
+                if (k != null)
                     k.setKey(InputConstants.Type.KEYSYM.getOrCreate(m.key));
             }
         } catch (Exception ignored) {}
