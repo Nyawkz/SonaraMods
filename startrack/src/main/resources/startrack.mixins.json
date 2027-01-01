@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.sonara.startrack",
+  "package": "dev.sonara.startrack.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": ["SectionCompilerMixin", "SectionCompilerAccessor", "MouseHandlerMixin"],
   "injectors": { "defaultRequire": 1 }
