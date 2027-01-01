@@ -8,6 +8,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -78,6 +81,7 @@ final class StartrackState {
     static boolean menuOpen;
     static int clickDelay;
     static int dragClickDelay;
+    static int placeDelay;
     static final ArrayDeque<Integer> TRANSFER_QUEUE = new ArrayDeque<>();
     static int transferMenuId = -1;
     static ArmorStand freeCam;
@@ -211,12 +215,24 @@ final class StartrackState {
         }
         processTransferQueue();
         tickFreecam();
-        if (ModuleId.DRAG_CLICK.enabled && MC.options.keyUse.isDown() && MC.hitResult instanceof BlockHitResult blockHit) {
-            if (++dragClickDelay >= 3) {
-                dragClickDelay = 0;
-                MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, blockHit);
+        if (MC.options.keyUse.isDown() && (ModuleId.AIR_PLACE.enabled || ModuleId.BEDROCK_BUILD.enabled || ModuleId.DRAG_CLICK.enabled)) {
+            if (++placeDelay >= 3) {
+                placeDelay = 0;
+                if (ModuleId.AIR_PLACE.enabled) {
+                    BlockPos target = BlockPos.containing(MC.player.getEyePosition().add(MC.player.getLookAngle().scale(4.5)));
+                    BlockHitResult airHit = new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false);
+                    MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, airHit);
+                } else if (ModuleId.BEDROCK_BUILD.enabled) {
+                    Direction face = Direction.fromYRot(MC.player.getYRot());
+                    BlockPos support = MC.player.getOnPos();
+                    Vec3 hitPoint = Vec3.atCenterOf(support).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+                    BlockHitResult sideHit = new BlockHitResult(hitPoint, face, support, false);
+                    MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, sideHit);
+                } else if (MC.hitResult instanceof BlockHitResult blockHit) {
+                    MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, blockHit);
+                }
             }
-        } else dragClickDelay = 0;
+        } else placeDelay = 0;
 
         if (ModuleId.AUTO_CLICK.enabled && MC.options.keyAttack.isDown()) {
             if (++clickDelay >= 3) {
@@ -357,6 +373,10 @@ final class StartrackClientEvents {
         pose.translate(-camera.x, -camera.y, -camera.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        if (ModuleId.AIR_PLACE.enabled && mc.player != null) {
+            BlockPos target = BlockPos.containing(mc.player.getEyePosition().add(mc.player.getLookAngle().scale(4.5)));
+            LevelRenderer.renderLineBox(pose, lines, new AABB(target).inflate(0.002), 1.0F, 0.12F, 0.12F, 1.0F);
+        }
         if (ModuleId.TRAJECTORY.enabled) {
             var held = mc.player.getMainHandItem();
             boolean arrowLike = held.is(Items.BOW) || held.is(Items.CROSSBOW) || held.is(Items.TRIDENT);
