@@ -62,7 +62,7 @@ enum ModuleId {
     FREECAM("FreeCam", Category.VISUALS, GLFW.GLFW_KEY_V),
     FULLBRIGHT("FullBright", Category.VISUALS, GLFW.GLFW_KEY_B),
     KILL_LEGIT("KillLegit", Category.PVP, GLFW.GLFW_KEY_R),
-    AUTO_CLICK("AutoClick", Category.COMBAT, GLFW.GLFW_KEY_C),
+    AUTO_CLICK("AutoClick", Category.PVP, GLFW.GLFW_KEY_C),
     DRAG_CLICK("DragClick", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
     BEDROCK_BUILD("BedrockBuild", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
     AIR_PLACE("AirPlace", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
