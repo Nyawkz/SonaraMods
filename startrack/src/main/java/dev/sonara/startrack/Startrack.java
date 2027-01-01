@@ -96,6 +96,7 @@ final class StartrackState {
     static int xrayOpacity = 0;
     static String xrayWhitelistText = "minecraft:coal_ore,minecraft:deepslate_coal_ore,minecraft:copper_ore,minecraft:deepslate_copper_ore,minecraft:iron_ore,minecraft:deepslate_iron_ore,minecraft:gold_ore,minecraft:deepslate_gold_ore,minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:nether_gold_ore,minecraft:nether_quartz_ore,minecraft:ancient_debris,minecraft:chest,minecraft:trapped_chest,minecraft:spawner,minecraft:mossy_cobblestone,minecraft:stone_bricks,minecraft:mossy_stone_bricks";
     static final Set<String> XRAY_WHITELIST = new HashSet<>();
+    static final ThreadLocal<BlockState> XRAY_CURRENT_STATE = new ThreadLocal<>();
     static int selectedCategory;
     static final Category[] CATEGORIES = Category.values();
     static final Path CONFIG = FMLPaths.CONFIGDIR.get().resolve("startrack").resolve("modules.properties");
@@ -159,6 +160,8 @@ final class StartrackState {
     }
 
     static boolean isXrayActive() { return ModuleId.XRAY.enabled; }
+    static void setXrayCurrentState(BlockState state) { XRAY_CURRENT_STATE.set(state); }
+    static BlockState currentXrayState() { return XRAY_CURRENT_STATE.get(); }
     static int xrayOpacity() { return Math.max(0, Math.min(100, xrayOpacity)); }
 
     static boolean isXrayWhitelisted(BlockState state) {
