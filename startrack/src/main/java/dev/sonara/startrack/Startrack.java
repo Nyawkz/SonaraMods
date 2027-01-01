@@ -88,6 +88,7 @@ final class StartrackState {
             GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.startrack");
 
     static void load() {
+        parseWhitelist();
         try {
             Files.createDirectories(CONFIG.getParent());
             if (!Files.exists(CONFIG)) return;
@@ -107,6 +108,8 @@ final class StartrackState {
         try {
             Files.createDirectories(CONFIG.getParent());
             Properties p = new Properties();
+            p.setProperty("xray.opacity", Integer.toString(xrayOpacity));
+            p.setProperty("xray.whitelist", xrayWhitelistText);
             for (ModuleId m : ModuleId.values()) {
                 p.setProperty(m.name() + ".enabled", Boolean.toString(m.enabled));
                 p.setProperty(m.name() + ".key", Integer.toString(m.key));
@@ -120,6 +123,7 @@ final class StartrackState {
         if (m == ModuleId.PANIC) { panic(); return; }
         m.enabled = !m.enabled;
         if (m == ModuleId.FULLBRIGHT) updateGamma();
+        if (m == ModuleId.XRAY) rebuildChunks();
         save();
     }
 
@@ -144,6 +148,7 @@ final class StartrackState {
     }
 
     static void tick() {
+        if (!loaded) { load(); loaded = true; }
         if (MC.player == null || MC.level == null) return;
         while (OPEN.consumeClick()) {
             if (MC.screen == null) MC.setScreen(new StartrackScreen());
