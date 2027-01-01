@@ -7,3 +7,5 @@ Build target: Startrack 0.1.0.
 Release workflow manifest environment fixed.
 
 Workflow YAML repaired.
+
+Trim workflow to valid complete YAML document.
