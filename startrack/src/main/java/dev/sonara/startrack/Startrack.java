@@ -84,6 +84,7 @@ final class StartrackState {
     static final EnumMap<ModuleId, KeyMapping> BINDS = new EnumMap<>(ModuleId.class);
     static boolean menuOpen;
     static int clickDelay;
+    static boolean autoClickWasActive;
     static int dragClickDelay;
     static int placeDelay;
     static final ArrayDeque<Integer> TRANSFER_QUEUE = new ArrayDeque<>();
@@ -238,13 +239,13 @@ final class StartrackState {
             }
         } else placeDelay = 0;
 
-        if (ModuleId.AUTO_CLICK.enabled && MC.options.keyAttack.isDown()) {
-            if (++clickDelay >= 3) {
-                clickDelay = 0;
-                if (MC.player.getAttackStrengthScale(0.0F) >= 1.0F && MC.hitResult != null)
-                    MC.gameMode.attack(MC.player, MC.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() : null);
-            }
-        } else clickDelay = 0;
+        if (ModuleId.AUTO_CLICK.enabled) {
+            MC.options.keyAttack.setDown(true);
+            autoClickWasActive = true;
+        } else if (autoClickWasActive) {
+            MC.options.keyAttack.setDown(false);
+            autoClickWasActive = false;
+        }
 
         if (ModuleId.KILL_LEGIT.enabled) runKillLegit();
         updateGamma();
