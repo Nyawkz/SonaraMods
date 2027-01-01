@@ -6,7 +6,7 @@ license="All Rights Reserved"
 config="startrack.mixins.json"
 [[mods]]
 modId="startrack"
-version="0.1.6"
+version="0.1.7"
 displayName="Startrack"
 authors="Sonara"
 description='''Client-side utility and PvE client for Minecraft 1.21.1.'''
