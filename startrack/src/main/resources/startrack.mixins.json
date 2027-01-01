@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.sonara.startrack.mixin",
+  "package": "dev.sonara.startrack",
   "compatibilityLevel": "JAVA_21",
   "client": ["SectionCompilerMixin"],
   "injectors": { "defaultRequire": 1 }
