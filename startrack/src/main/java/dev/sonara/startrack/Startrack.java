@@ -12,6 +12,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -412,6 +416,26 @@ final class StartrackClientEvents {
                 red = 0.2F; green = 0.72F; blue = 1.0F;
             }
             LevelRenderer.renderLineBox(pose, lines, living.getBoundingBox().inflate(0.025), red, green, blue, 1.0F);
+        }
+        if (ModuleId.ESP.enabled) {
+            int chunkX = mc.player.chunkPosition().x;
+            int chunkZ = mc.player.chunkPosition().z;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    LevelChunk chunk = mc.level.getChunkSource().getChunk(chunkX + dx, chunkZ + dz, false);
+                    if (chunk == null) continue;
+                    for (var blockEntity : chunk.getBlockEntities().values()) {
+                        if (!(blockEntity instanceof ChestBlockEntity || blockEntity instanceof SpawnerBlockEntity
+                                || blockEntity instanceof ShulkerBoxBlockEntity)) continue;
+                        BlockPos pos = blockEntity.getBlockPos();
+                        if (mc.player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64 * 64) continue;
+                        float red = blockEntity instanceof SpawnerBlockEntity ? 1.0F : 0.85F;
+                        float green = blockEntity instanceof SpawnerBlockEntity ? 0.15F : 0.55F;
+                        float blue = blockEntity instanceof SpawnerBlockEntity ? 0.15F : 1.0F;
+                        LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.015), red, green, blue, 1.0F);
+                    }
+                }
+            }
         }
         buffers.endBatch(RenderType.lines());
         pose.popPose();
