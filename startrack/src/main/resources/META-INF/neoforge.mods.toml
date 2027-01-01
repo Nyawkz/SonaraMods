@@ -1,9 +1,9 @@
-[[mixins]]
-config="startrack.mixins.json"
-
 modLoader="javafml"
 loaderVersion="[1,)"
 license="All Rights Reserved"
+
+[[mixins]]
+config="startrack.mixins.json"
 [[mods]]
 modId="startrack"
 version="0.1.0"
