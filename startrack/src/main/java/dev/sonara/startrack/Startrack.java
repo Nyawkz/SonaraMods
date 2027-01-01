@@ -60,7 +60,7 @@ final class StartrackState {
     static final EnumMap<ModuleId, KeyMapping> BINDS = new EnumMap<>(ModuleId.class);
     static boolean menuOpen;
     static int clickDelay;
-    static float savedGamma = -1;
+    static double savedGamma = -1;
     static boolean panic;
     static int selectedCategory;
     static final Category[] CATEGORIES = Category.values();
