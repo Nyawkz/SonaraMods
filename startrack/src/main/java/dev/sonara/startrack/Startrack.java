@@ -3,6 +3,8 @@ package dev.sonara.startrack;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -62,6 +64,10 @@ final class StartrackState {
     static int clickDelay;
     static double savedGamma = -1;
     static boolean panic;
+    static boolean loaded;
+    static int xrayOpacity = 0;
+    static String xrayWhitelistText = "minecraft:coal_ore,minecraft:deepslate_coal_ore,minecraft:copper_ore,minecraft:deepslate_copper_ore,minecraft:iron_ore,minecraft:deepslate_iron_ore,minecraft:gold_ore,minecraft:deepslate_gold_ore,minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:nether_gold_ore,minecraft:nether_quartz_ore,minecraft:ancient_debris,minecraft:chest,minecraft:trapped_chest,minecraft:spawner,minecraft:mossy_cobblestone,minecraft:stone_bricks,minecraft:mossy_stone_bricks";
+    static final Set<String> XRAY_WHITELIST = new HashSet<>();
     static int selectedCategory;
     static final Category[] CATEGORIES = Category.values();
     static final Path CONFIG = FMLPaths.CONFIGDIR.get().resolve("startrack").resolve("modules.properties");
@@ -87,7 +93,7 @@ final class StartrackState {
             if (!Files.exists(CONFIG)) return;
             Properties p = new Properties();
             try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in); }
-            for (ModuleId m : ModuleId.values()) {
+            xrayOpacity = Integer.parseInt(p.getProperty("xray.opacity", "0"));\n            xrayWhitelistText = p.getProperty("xray.whitelist", xrayWhitelistText);\n            parseWhitelist();\n            for (ModuleId m : ModuleId.values()) {
                 m.enabled = Boolean.parseBoolean(p.getProperty(m.name() + ".enabled", "false"));
                 m.key = Integer.parseInt(p.getProperty(m.name() + ".key", Integer.toString(m.defaultKey)));
                 KeyMapping k = BINDS.get(m);
@@ -110,7 +116,7 @@ final class StartrackState {
         } catch (IOException ignored) {}
     }
 
-    static void toggle(ModuleId m) {
+    static void parseWhitelist() {\n        XRAY_WHITELIST.clear();\n        for (String id : xrayWhitelistText.split(",")) {\n            String normalized = id.trim().toLowerCase(Locale.ROOT);\n            if (!normalized.isEmpty()) XRAY_WHITELIST.add(normalized.contains(":") ? normalized : "minecraft:" + normalized);\n        }\n    }\n\n    static boolean isXrayWhitelisted(BlockState state) {\n        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();\n        return XRAY_WHITELIST.contains(id);\n    }\n\n    static void rebuildChunks() {\n        if (MC.levelRenderer != null) MC.levelRenderer.allChanged();\n    }\n\n    static void toggle(ModuleId m) {
         if (m == ModuleId.PANIC) { panic(); return; }
         m.enabled = !m.enabled;
         if (m == ModuleId.FULLBRIGHT) updateGamma();
@@ -254,7 +260,7 @@ final class StartrackScreen extends Screen {
         }
         addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Panic"),
                 b -> StartrackState.panic()).bounds(left + 8, top + 257, 92, 25).build());
-        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Close"),
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Xray settings"),\n                b -> Minecraft.getInstance().setScreen(new XrayConfigScreen(this))).bounds(left + 116, top + 257, 150, 25).build());\n        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Close"),
                 b -> onClose()).bounds(left + 338, top + 257, 66, 25).build());
     }
 
@@ -289,5 +295,40 @@ final class StartrackScreen extends Screen {
     }
 
     @Override public void onClose() { StartrackState.menuOpen = false; super.onClose(); }
+    @Override public boolean isPauseScreen() { return false; }
+}
+
+
+final class XrayConfigScreen extends Screen {
+    private final Screen parent;
+    private net.minecraft.client.gui.components.EditBox whitelist;
+    private int opacity;
+    XrayConfigScreen(Screen parent) { super(Component.literal("Startrack • Xray")); this.parent = parent; opacity = StartrackState.xrayOpacity; }
+
+    @Override protected void init() {
+        int cx = width / 2;
+        whitelist = new net.minecraft.client.gui.components.EditBox(font, cx - 180, height / 2 - 30, 360, 22, Component.literal("Whitelist"));
+        whitelist.setMaxLength(4096);
+        whitelist.setValue(StartrackState.xrayWhitelistText);
+        addRenderableWidget(whitelist);
+        addRenderableWidget(new net.minecraft.client.gui.components.AbstractSliderButton(cx - 180, height / 2 + 5, 360, 22,
+                Component.empty(), opacity / 100.0) {
+            @Override protected void updateMessage() { opacity = (int)Math.round(value * 100); setMessage(Component.literal("Opacity of other blocks: " + opacity + "%")); }
+            @Override protected void applyValue() { opacity = (int)Math.round(value * 100); }
+        });
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Save"),
+                b -> { StartrackState.xrayOpacity = opacity; StartrackState.xrayWhitelistText = whitelist.getValue(); StartrackState.parseWhitelist(); StartrackState.save(); StartrackState.rebuildChunks(); Minecraft.getInstance().setScreen(parent); })
+                .bounds(cx - 90, height / 2 + 48, 85, 22).build());
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Cancel"),
+                b -> Minecraft.getInstance().setScreen(parent)).bounds(cx + 5, height / 2 + 48, 85, 22).build());
+    }
+
+    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+        renderBackground(g, mx, my, partial);
+        g.drawCenteredString(font, "Xray settings", width / 2, height / 2 - 78, 0xFFFFFFFF);
+        g.drawString(font, "Comma-separated block IDs (minecraft:...)", width / 2 - 180, height / 2 - 47, 0xFFB7C7D8);
+        g.drawString(font, "0% hides non-whitelisted blocks; 100% keeps them opaque.", width / 2 - 180, height / 2 + 34, 0xFFB7C7D8);
+        super.render(g, mx, my, partial);
+    }
     @Override public boolean isPauseScreen() { return false; }
 }
