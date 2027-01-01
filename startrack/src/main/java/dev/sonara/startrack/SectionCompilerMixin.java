@@ -23,14 +23,14 @@ import java.util.Map;
 @Mixin(SectionCompiler.class)
 public abstract class SectionCompilerMixin {
     @Redirect(method = "compile", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;getBlockModel(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/client/resources/model/BakedModel;"))
+        target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;getBlockModel(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/client/resources/model/BakedModel;"), require = 0)
     private BakedModel startrack$captureBlockState(BlockRenderDispatcher dispatcher, BlockState state) {
         StartrackMixinBridge.setXrayCurrentState(state);
         return dispatcher.getBlockModel(state);
     }
 
     @Redirect(method = "compile", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/renderer/chunk/SectionCompiler;getOrBeginLayer(Ljava/util/Map;Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Lnet/minecraft/client/renderer/RenderType;)Lcom/mojang/blaze3d/vertex/BufferBuilder;"))
+        target = "Lnet/minecraft/client/renderer/chunk/SectionCompiler;getOrBeginLayer(Ljava/util/Map;Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Lnet/minecraft/client/renderer/RenderType;)Lcom/mojang/blaze3d/vertex/BufferBuilder;"), require = 0)
     private BufferBuilder startrack$useTranslucentLayer(SectionCompiler compiler, Map<RenderType, BufferBuilder> builders,
             SectionBufferBuilderPack pack, RenderType type) {
         BlockState state = StartrackMixinBridge.currentXrayState();
@@ -42,7 +42,7 @@ public abstract class SectionCompilerMixin {
     }
 
     @Redirect(method = "compile", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBatched(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;)V"))
+        target = "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBatched(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;)V"), require = 0)
     private void startrack$filterBlocks(BlockRenderDispatcher renderer, BlockState state, BlockPos pos,
             BlockAndTintGetter level, PoseStack pose, VertexConsumer consumer, boolean checkSides, RandomSource random) {
         if (StartrackMixinBridge.isXrayActive() && !StartrackMixinBridge.isXrayWhitelisted(state)) {
