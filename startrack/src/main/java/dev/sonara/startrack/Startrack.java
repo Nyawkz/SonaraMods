@@ -3,6 +3,10 @@ package dev.sonara.startrack;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.MultiBufferSource;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,6 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.*;
@@ -337,6 +342,36 @@ final class StartrackClientEvents {
                 b -> StartrackState.queueTransfer(screen, true)).bounds(x, y, 42, 18).build());
         event.addListener(net.minecraft.client.gui.components.Button.builder(Component.literal("Load"),
                 b -> StartrackState.queueTransfer(screen, false)).bounds(x + 45, y, 42, 18).build());
+    }
+
+    @SubscribeEvent static void worldEsp(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !ModuleId.ESP.enabled) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || event.getPoseStack() == null) return;
+        var pose = event.getPoseStack();
+        Vec3 camera = event.getCamera().getPosition();
+        pose.pushPose();
+        pose.translate(-camera.x, -camera.y, -camera.z);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive()) continue;
+            double distance = mc.player.distanceTo(living);
+            if (distance > 64.0) continue;
+            float red, green, blue;
+            if (living.isInvisible()) {
+                red = 0.9F; green = 0.25F; blue = 1.0F;
+            } else if (living instanceof Player) {
+                if (distance < 8) { red = 1.0F; green = 0.12F; blue = 0.12F; }
+                else if (distance < 24) { red = 1.0F; green = 0.82F; blue = 0.08F; }
+                else { red = 0.12F; green = 1.0F; blue = 0.28F; }
+            } else {
+                red = 0.2F; green = 0.72F; blue = 1.0F;
+            }
+            LevelRenderer.renderLineBox(pose, lines, living.getBoundingBox().inflate(0.025), red, green, blue, 1.0F);
+        }
+        buffers.endBatch(RenderType.lines());
+        pose.popPose();
     }
 
     @SubscribeEvent static void hud(RenderGuiEvent.Post event) {
