@@ -53,7 +53,7 @@ public final class Startrack {
     public Startrack() {}
 }
 
-enum Category { COMBAT, VISUALS, BUILD, PLAYER, WORLD, MISC }
+enum Category { PVP, VISUALS, BUILD, PLAYER, WORLD, MISC }
 
 enum ModuleId {
     XRAY("Xray", Category.VISUALS, GLFW.GLFW_KEY_X),
@@ -61,7 +61,7 @@ enum ModuleId {
     TRAJECTORY("Trajectory", Category.VISUALS, GLFW.GLFW_KEY_G),
     FREECAM("FreeCam", Category.VISUALS, GLFW.GLFW_KEY_V),
     FULLBRIGHT("FullBright", Category.VISUALS, GLFW.GLFW_KEY_B),
-    KILL_LEGIT("KillLegit", Category.COMBAT, GLFW.GLFW_KEY_R),
+    KILL_LEGIT("KillLegit", Category.PVP, GLFW.GLFW_KEY_R),
     AUTO_CLICK("AutoClick", Category.COMBAT, GLFW.GLFW_KEY_C),
     DRAG_CLICK("DragClick", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
     BEDROCK_BUILD("BedrockBuild", Category.BUILD, GLFW.GLFW_KEY_UNKNOWN),
@@ -476,13 +476,21 @@ final class StartrackClientEvents {
 final class StartrackScreen extends Screen {
     private int tab;
     private ModuleId listening;
+    private static int panelOffsetX;
+    private static int panelOffsetY;
+    private boolean dragging;
+    private double dragGrabX;
+    private double dragGrabY;
     private final Map<ModuleId, Integer> scrollRows = new EnumMap<>(ModuleId.class);
 
     StartrackScreen() { super(Component.literal("Startrack")); }
 
+    private int panelX() { return Math.max(0, Math.min(width - 420, width / 2 - 230 + panelOffsetX)); }
+    private int panelY() { return Math.max(0, Math.min(height - 292, height / 2 - 145 + panelOffsetY)); }
+
     @Override protected void init() {
-        int left = width / 2 - 230;
-        int top = height / 2 - 145;
+        int left = panelX();
+        int top = panelY();
         int index = 0;
         for (Category category : Category.values()) {
             final int id = index++;
@@ -532,7 +540,7 @@ final class StartrackScreen extends Screen {
 
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g, mx, my, partial);
-        int x = width / 2 - 230, y = height / 2 - 145;
+        int x = panelX(), y = panelY();
         g.fill(x, y, x + 420, y + 292, 0xF0181C26);
         g.fill(x, y, x + 420, y + 26, 0xFF26364A);
         g.drawString(font, "STARTRACK  /  CLIENT", x + 10, y + 9, 0xFFFFFFFF, false);
@@ -540,6 +548,36 @@ final class StartrackScreen extends Screen {
         g.drawString(font, "Modules", x + 116, y + 29, 0xFF9BAFC3, false);
         if (listening != null) g.drawCenteredString(font, "Press any key to bind " + listening.title, width / 2, y + 238, 0xFFFFFF55);
         super.render(g, mx, my, partial);
+    }
+
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && mouseX >= panelX() && mouseX <= panelX() + 420
+                && mouseY >= panelY() && mouseY <= panelY() + 26) {
+            dragging = true;
+            dragGrabX = mouseX - panelX();
+            dragGrabY = mouseY - panelY();
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (dragging && button == 0) {
+            panelOffsetX = (int)Math.round(mouseX - dragGrabX - (width / 2.0 - 230));
+            panelOffsetY = (int)Math.round(mouseY - dragGrabY - (height / 2.0 - 145));
+            clearWidgets();
+            init();
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && dragging) {
+            dragging = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override public void onClose() { StartrackState.menuOpen = false; super.onClose(); }
