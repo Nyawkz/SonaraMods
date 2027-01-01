@@ -14,6 +14,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -70,6 +72,7 @@ final class StartrackState {
     static int dragClickDelay;
     static final ArrayDeque<Integer> TRANSFER_QUEUE = new ArrayDeque<>();
     static int transferMenuId = -1;
+    static ArmorStand freeCam;
     static double savedGamma = -1;
     static boolean panic;
     static boolean loaded;
@@ -155,16 +158,25 @@ final class StartrackState {
         m.enabled = !m.enabled;
         if (m == ModuleId.FULLBRIGHT) updateGamma();
         if (m == ModuleId.XRAY) rebuildChunks();
+        if (m == ModuleId.FREECAM) syncFreecam();
         save();
     }
 
     static void panic() {
-        for (ModuleId m : ModuleId.values()) m.enabled = false;
+        for (ModuleId m : ModuleId.values()) {
+            m.enabled = false;
+            m.key = GLFW.GLFW_KEY_UNKNOWN;
+            KeyMapping mapping = BINDS.get(m);
+            if (mapping != null) mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UNKNOWN));
+        }
+        OPEN.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UNKNOWN));
+        syncFreecam();
         menuOpen = false;
         panic = true;
         updateGamma();
         save();
-        if (MC.screen instanceof StartrackScreen) MC.setScreen(null);
+        MC.options.save();
+        if (MC.screen != null) MC.setScreen(null);
     }
 
     static void updateGamma() {
@@ -190,6 +202,7 @@ final class StartrackState {
             if (key != null) while (key.consumeClick()) toggle(m);
         }
         processTransferQueue();
+        tickFreecam();
         if (ModuleId.DRAG_CLICK.enabled && MC.options.keyUse.isDown() && MC.hitResult instanceof BlockHitResult blockHit) {
             if (++dragClickDelay >= 3) {
                 dragClickDelay = 0;
@@ -207,6 +220,50 @@ final class StartrackState {
 
         if (ModuleId.KILL_LEGIT.enabled) runKillLegit();
         updateGamma();
+    }
+
+    static boolean isFreecamActive() { return ModuleId.FREECAM.enabled; }
+    static ArmorStand freeCamEntity() { return freeCam; }
+
+    static void syncFreecam() {
+        if (MC.player == null || MC.level == null) { freeCam = null; return; }
+        if (ModuleId.FREECAM.enabled) {
+            if (freeCam == null) {
+                freeCam = new ArmorStand(MC.level, MC.player.getX(), MC.player.getY(), MC.player.getZ());
+                freeCam.setInvisible(true);
+                freeCam.setNoGravity(true);
+                freeCam.setYRot(MC.player.getYRot());
+                freeCam.setXRot(MC.player.getXRot());
+            }
+            MC.setCameraEntity(freeCam);
+        } else if (freeCam != null) {
+            MC.setCameraEntity(MC.player);
+            freeCam = null;
+        }
+    }
+
+    static void tickFreecam() {
+        if (!ModuleId.FREECAM.enabled || MC.player == null || MC.level == null) {
+            if (freeCam != null) syncFreecam();
+            return;
+        }
+        if (freeCam == null) syncFreecam();
+        if (freeCam == null) return;
+        Vec3 look = freeCam.getLookAngle();
+        Vec3 forward = new Vec3(look.x, 0, look.z);
+        if (forward.lengthSqr() > 0) forward = forward.normalize();
+        Vec3 right = new Vec3(-forward.z, 0, forward.x);
+        Vec3 movement = Vec3.ZERO;
+        if (MC.options.keyUp.isDown()) movement = movement.add(forward);
+        if (MC.options.keyDown.isDown()) movement = movement.subtract(forward);
+        if (MC.options.keyRight.isDown()) movement = movement.add(right);
+        if (MC.options.keyLeft.isDown()) movement = movement.subtract(right);
+        if (MC.options.keyJump.isDown()) movement = movement.add(0, 1, 0);
+        if (MC.options.keyShift.isDown()) movement = movement.add(0, -1, 0);
+        if (movement.lengthSqr() > 0) {
+            double speed = MC.options.keySprint.isDown() ? 0.9 : 0.35;
+            freeCam.setPos(freeCam.position().add(movement.normalize().scale(speed)));
+        }
     }
 
     static void queueTransfer(AbstractContainerScreen<?> screen, boolean dumpToContainer) {
