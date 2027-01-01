@@ -1,4 +1,4 @@
-package dev.sonara.startrack;
+package dev.sonara.startrack.mixin;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.renderer.RenderType;
