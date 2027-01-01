@@ -15,6 +15,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -354,6 +357,26 @@ final class StartrackClientEvents {
         pose.translate(-camera.x, -camera.y, -camera.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        if (ModuleId.TRAJECTORY.enabled) {
+            var held = mc.player.getMainHandItem();
+            boolean arrowLike = held.is(Items.BOW) || held.is(Items.CROSSBOW) || held.is(Items.TRIDENT);
+            double speed = arrowLike ? 3.0 : 1.5;
+            double gravity = arrowLike ? 0.05 : 0.03;
+            Vec3 point = mc.player.getEyePosition();
+            Vec3 velocity = mc.player.getLookAngle().scale(speed);
+            for (int step = 0; step < 100; step++) {
+                Vec3 next = point.add(velocity);
+                BlockHitResult collision = mc.level.clip(new ClipContext(point, next,
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+                if (collision.getType() != HitResult.Type.MISS) next = collision.getLocation();
+                var matrix = pose.last().pose();
+                lines.addVertex(matrix, (float)point.x, (float)point.y, (float)point.z).setColor(255, 220, 40, 255).setNormal(0, 1, 0);
+                lines.addVertex(matrix, (float)next.x, (float)next.y, (float)next.z).setColor(255, 220, 40, 255).setNormal(0, 1, 0);
+                if (collision.getType() != HitResult.Type.MISS) break;
+                point = next;
+                velocity = velocity.add(0, -gravity, 0).scale(0.99);
+            }
+        }
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive()) continue;
             double distance = mc.player.distanceTo(living);
