@@ -83,7 +83,6 @@ jobs:
           STARGAZE: ${{ steps.changes.outputs.stargaze }}
           SKINDEEPRESTRICTED: ${{ steps.changes.outputs.skindeeprestricted }}
           STARTRACK: ${{ steps.changes.outputs.startrack }}
-          STARTRACK: ${{ steps.changes.outputs.startrack }}
         run: |
           set -euo pipefail
           mkdir -p release
@@ -147,7 +146,8 @@ jobs:
           [[ "$STARFPS" == "true" ]] && NOTES+=$'\n- StarFPS: updated in this release'
           [[ "$PERSPECTIVE" == "true" ]] && NOTES+=$'\n- Perspective: updated in this release'
           [[ "$STARGAZE" == "true" ]] && NOTES+=$'\n- Stargaze: stronger cinematic grade, cave shadow recovery and separate day/night color treatment'
-          [[ "$SKINDEEPRESTRICTED" == "true" ]] && NOTES+=
+          [[ "$SKINDEEPRESTRICTED" == "true" ]] && NOTES+=$'\n- SkinDeep Restricted: Minecraft 26.3 / NeoForge 26.3.0.119; disables controls for configured UUIDs while preserving visual sync'
+          [[ "$STARTRACK" == "true" ]] && NOTES+=$'\n- Startrack: NeoForge 1.21.1 client mod'
           NOTES+=$'\n\nOnly components changed in this commit are attached.'
           gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SonaraMods $RELEASE_TAG" --notes "$NOTES"
           gh release upload "$RELEASE_TAG" release/* --clobber

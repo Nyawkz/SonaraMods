@@ -5,3 +5,5 @@ Open the ClickGUI with Right Shift. Settings are stored in `.minecraft/config/st
 Build target: Startrack 0.1.0.
 
 Release workflow manifest environment fixed.
+
+Workflow YAML repaired.
